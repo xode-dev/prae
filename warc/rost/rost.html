@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prae // Roster</title>
+<meta name="description" content="prae — raid roster for WoW Forever" />
+<link rel="icon" type="image/png" href="../favicon-warc.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=PT+Sans+Narrow:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../inde/site.css" />
+<link rel="stylesheet" href="rost.css" />
+</head>
+<body class="page-rost">
+  <a class="rost-back" href="../warc.html" title="Back" aria-label="Back to Warcraft">&lt;</a>
+
+  <div class="rost">
+    <header class="row head">
+      <h1><span class="bracket" aria-hidden="true">|&lt;</span> roster <span class="bracket" aria-hidden="true">/&gt;</span></h1>
+      <nav class="raids" id="raids" aria-label="Raid"></nav>
+    </header>
+    <p class="raid-line" id="raid-line"></p>
+
+    <div class="layout">
+    <aside class="spec-bar">
+      <div class="spec-head">
+        <span>Specs</span>
+        <span class="sort-toggle" role="group" aria-label="Sort specs by">
+          <button type="button" data-sort="class">Class</button>
+          <button type="button" data-sort="role">Role</button>
+        </span>
+      </div>
+      <div class="specs" id="palette" aria-label="Specs: drag to a slot or click to add"></div>
+    </aside>
+
+    <div class="main">
+    <div class="row tools">
+      <span class="roles" id="roles"></span>
+      <span class="tool-group">
+        <select id="templates" aria-label="Load a template"></select>
+        <button type="button" class="btn" id="clear">Clear</button>
+        <button type="button" class="btn btn-main" id="copy">Copy link</button>
+      </span>
+    </div>
+
+    <main class="groups" id="groups" aria-label="Groups"></main>
+
+    <div class="row tools tools-save">
+      <span class="tool-group">
+        <select id="saved-list" aria-label="Saved rosters"></select>
+        <button type="button" class="btn" id="saved-del" hidden>Delete</button>
+      </span>
+      <form class="save-form" id="save-form">
+        <input type="text" id="save-name" maxlength="40" placeholder="Name" aria-label="Roster name" />
+        <button type="submit" class="btn">Save</button>
+      </form>
+    </div>
+    </div>
+
+    <aside class="coverage" aria-label="Coverage">
+      <div class="cov-head"><span>Coverage</span><span id="cov-total"></span></div>
+      <div id="coverage"></div>
+    </aside>
+    </div>
+
+    <p class="rost-foot">Pre-launch data from the Forever beta; raids open 9 December. <a href="https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations" target="_blank" rel="noopener">Wowhead</a></p>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="rost-data.js"></script>
+  <script src="rost.js"></script>
+</body>
+</html>

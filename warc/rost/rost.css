@@ -1,0 +1,360 @@
+/* Raid roster page. Builds on inde/site.css (palette, fonts, brackets).
+   One panel, three columns (specs | groups | coverage), one 8px rhythm:
+   controls and rows are 32px, gaps are multiples of 8. */
+body.page-rost {
+  --rost-accent: #b0574a;
+  --line: rgba(216, 212, 196, 0.12);
+  /* Type (5 Dec 2026, at the user's word: the tall, narrow faces of the
+     modded Warcraft UI). Text: PT Sans Narrow, Skin's general face.
+     Labels and numbers: Barlow Condensed, the nearest web face to Skin's
+     Tw Cen MT Condensed. */
+  --text: "PT Sans Narrow", "Arial Narrow", sans-serif;
+  --mono: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --ctl: 32px;
+  --label: 600 11px/16px "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-family: var(--text);
+  display: block;
+  padding: 0 16px;
+  background: var(--bg) url('../background-warc.jpg') center / cover no-repeat fixed;
+}
+body.page-rost input, body.page-rost select, body.page-rost textarea { font-family: inherit; }
+body.page-rost::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(8, 8, 10, 0.6);
+}
+
+.rost-back {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  font: 600 24px/1 var(--mono);
+  color: var(--muted);
+  text-decoration: none;
+}
+.rost-back:hover, .rost-back:focus-visible { color: var(--accent); outline: none; }
+
+.rost {
+  max-width: 1320px;
+  margin: 48px auto 32px;
+  padding: 24px;
+  background: rgba(12, 12, 15, 0.86);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.row { display: flex; align-items: center; gap: 16px; }
+.ico { display: block; width: 32px; height: 32px; border-radius: 2px; }
+
+/* Small uppercase labels: Specs, Group n, Coverage, section names. */
+.spec-head, .group-head, .cov-head, .cov-scope h3 {
+  font: var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---- Header: title left, raid tabs right ---- */
+.head { justify-content: space-between; flex-wrap: wrap; }
+.head h1 { margin: 0; font: 600 24px/var(--ctl) var(--mono); letter-spacing: 0.04em; color: var(--fg); }
+.raids { display: flex; flex-wrap: wrap; gap: 8px; }
+.raid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ctl);
+  padding: 0 12px 0 0;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.raid .ico { width: 30px; height: 30px; border-radius: 0; filter: grayscale(0.7); opacity: 0.7; }
+.raid-size { font: 600 12px var(--mono); }
+.raid:hover { color: var(--fg); }
+.raid.is-on { color: var(--fg); border-color: var(--rost-accent); }
+.raid.is-on .ico { filter: none; opacity: 1; }
+.raid.is-on .raid-size { color: var(--rost-accent); }
+.raid-line {
+  margin: 8px 0 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font: 12px var(--mono);
+  color: var(--muted);
+  cursor: help;
+}
+.raid-line .wh { margin-left: 16px; color: var(--rost-accent); text-decoration: none; }
+.raid-line .wh:hover { color: var(--fg); }
+
+/* ---- Three columns ---- */
+.layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr) 300px;
+  gap: 32px;
+  align-items: start;
+  margin-top: 16px;
+}
+.main { min-width: 0; }
+
+/* ---- Specs (left) ---- */
+.spec-head { display: flex; align-items: center; gap: 16px; height: 32px; }
+.sort-toggle { display: flex; gap: 8px; }
+.sort-toggle button {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: rgba(138, 138, 150, 0.6);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.sort-toggle button:hover { color: var(--fg); }
+.sort-toggle button.is-on { color: var(--accent); border-bottom-color: var(--rost-accent); }
+
+.specs { display: grid; gap: 8px; }
+.specs.is-drop { outline: 1px dashed #c0443a; outline-offset: 4px; }
+/* One row per class (or role): label column, then the spec icons. */
+.spec-class { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; }
+.spec-cls {
+  order: -1;
+  font: var(--label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cls, var(--muted));
+}
+.spec-icons { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* A spec: its icon, and its name to the right in the class colour. */
+.spec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--cls);
+  font: 13px var(--mono);
+  white-space: nowrap;
+  cursor: grab;
+}
+.spec-ic { position: relative; flex: none; width: 32px; height: 32px; }
+.spec-ic::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--cls);
+}
+.spec:hover .ico, .spec:focus-visible .ico { filter: brightness(1.25); }
+.spec:hover .spec-name { text-decoration: underline; text-underline-offset: 3px; }
+.spec:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.spec-role {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 11px;
+  padding: 0 2px;
+  background: rgba(0, 0, 0, 0.78);
+  font: 600 9px/12px var(--mono);
+  color: var(--muted);
+}
+
+/* Missing-buff dots: on a spec, one per kind of effect it would add; in the
+   coverage list, beside a missing buff. Colour from ROST.EFFECTS. */
+.dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; }
+.spec-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.spec-dots { display: flex; gap: 3px; align-items: center; }
+.spec-dots:empty { display: none; }
+.cov-name .dot { margin-right: 6px; vertical-align: 1px; }
+
+/* Role colours: spec badges, slot letters, role counts. */
+.role-tank { color: #8fb3d9 !important; }
+.role-heal { color: #8fd99e !important; }
+.role-melee, .role-ranged { color: var(--muted); }
+.role-dps { color: #d99a8f !important; }
+
+/* ---- Tool rows (above and below the groups) ---- */
+.tools { justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; height: auto; min-height: 32px; }
+.tools-save { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tool-group, .save-form { display: flex; align-items: center; gap: 8px; }
+.roles { display: flex; gap: 16px; font: 600 13px var(--mono); color: var(--fg); }
+.role-fill { color: var(--muted); }
+.btn, .tools select, .save-form input {
+  height: var(--ctl);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--fg);
+  font: 600 12px var(--mono);
+}
+.btn { cursor: pointer; }
+.btn:hover { border-color: rgba(216, 212, 196, 0.4); }
+.btn-main { background: var(--rost-accent); border-color: var(--rost-accent); color: #fff; }
+.btn.is-armed { border-color: #c0443a; color: #ff8a7a; }
+.tools select { padding-right: 4px; cursor: pointer; }
+.tools select option { background: #18181c; color: var(--fg); }
+.save-form input { width: 160px; font-weight: 400; }
+.save-form input::placeholder { color: var(--muted); }
+
+/* ---- Groups (middle): blocks of ten (two groups, one above the other),
+   two blocks to a row at most, a rule between rows ---- */
+.groups {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.group-block { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.group-block:nth-child(n+3) { padding-top: 16px; border-top: 1px solid var(--line); }
+.group { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.group-head { height: 16px; }
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ctl);
+  min-width: 0;
+  padding-right: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 2px;
+}
+.slot.is-full {
+  border: 1px solid transparent;
+  background: linear-gradient(to right, color-mix(in srgb, var(--cls) 14%, transparent), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 2px 0 0 var(--cls);
+  cursor: grab;
+}
+.slot.is-over { border-color: var(--accent); background: rgba(216, 212, 196, 0.08); }
+.slot.is-picked { border-color: var(--rost-accent); }
+.slot .ico { width: 28px; height: 28px; margin-left: 2px; flex: none; cursor: pointer; }
+.slot-name {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 14px "Newsreader", Georgia, serif;
+  text-overflow: ellipsis;
+}
+.slot-name::placeholder { color: var(--cls); opacity: 0.9; }
+.slot-name:focus { outline: none; box-shadow: 0 1px 0 var(--line); }
+.slot-role { flex: none; display: block; width: 14px; height: 14px; }
+.slot-x {
+  flex: none;
+  width: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  visibility: hidden;
+}
+.slot:hover .slot-x, .slot-x:focus-visible { visibility: visible; }
+.slot-x:hover { color: #ff8a7a; }
+
+/* ---- Coverage (right): list form ---- */
+.coverage { min-width: 0; }
+.cov-head { display: flex; align-items: center; justify-content: space-between; height: 32px; }
+#cov-total { color: var(--accent); }
+.cov-scope { margin-top: 12px; }
+.cov-scope:first-child { margin-top: 0; }
+/* Section heading: click to fold. */
+.cov-sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  font: var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.cov-sum::-webkit-details-marker { display: none; }
+.cov-sum::before { content: "\25BE"; display: inline-block; width: 10px; transition: transform 0.15s; }
+.cov-scope:not([open]) .cov-sum::before { transform: rotate(-90deg); }
+.cov-sum:hover { color: var(--fg); }
+.cov-sum:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.cov-sum-n { margin-left: auto; letter-spacing: 0.04em; }
+.cov-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.cov { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px; border-radius: 2px; }
+.cov-ico { flex: none; }
+.cov .ico { width: 24px; height: 24px; }
+.cov-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; line-height: 18px; }
+.cov-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Who gives it: spec icons, bright from the roster, dim when none could yet. */
+.cov-by { display: flex; flex-wrap: wrap; gap: 3px; }
+.cov-spec { position: relative; display: block; flex: none; }
+.cov-spec .ico { width: 16px; height: 16px; box-shadow: 0 1px 0 var(--cls); }
+.cov .cov-spec:not(.is-could) .ico { filter: none; opacity: 1; }
+.cov-spec.is-could .ico { filter: grayscale(0.6); opacity: 0.45; box-shadow: none; }
+.cov-spec.is-could:hover .ico { filter: none; opacity: 1; }
+.cov-spec-n { position: absolute; right: -2px; bottom: -3px; padding: 0 1px; background: rgba(0, 0, 0, 0.8); font: 600 8px/10px var(--mono); color: var(--fg); }
+.cov-mark { flex: none; min-width: 24px; text-align: right; font: 600 11px var(--mono); }
+.cov-ok .cov-mark { color: #8fd99e; }
+.cov-part { background: rgba(217, 179, 95, 0.07); }
+.cov-part .cov-mark { color: #d9b35f; }
+.cov-no .ico { filter: grayscale(1); opacity: 0.4; }
+.cov-no .cov-name { color: var(--muted); }
+.cov-no .cov-mark { color: rgba(138, 138, 150, 0.6); }
+
+.rost-foot {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+}
+.rost-foot a { color: var(--accent); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 8px);
+  padding: 8px 16px;
+  background: rgba(20, 20, 24, 0.96);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--rost-accent);
+  font: 12px var(--mono);
+  color: var(--fg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 5;
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- Narrow screens ---- */
+@media (max-width: 1150px) {
+  .layout { grid-template-columns: 216px minmax(0, 1fr); }
+  .coverage { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--line); }
+  #coverage { columns: 2 260px; column-gap: 32px; }
+  .cov-scope { break-inside: avoid; }
+}
+@media (max-width: 760px) {
+  .rost { padding: 16px; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .groups { grid-template-columns: minmax(0, 1fr); }
+  .group-block:nth-child(n+2) { padding-top: 16px; border-top: 1px solid var(--line); }
+  .raid-line { text-align: left; }
+}

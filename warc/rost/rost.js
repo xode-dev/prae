@@ -1,0 +1,733 @@
+/* Raid roster: drag specs into groups, see buff coverage, save by link.
+
+   Saving: the roster lives in the page URL (?r=raid&s=size&c=specs&n=names),
+   so a copied link IS the save, and anyone opening it sees the same roster.
+   Named saves are also kept in this browser (localStorage). There are no
+   accounts. To add accounts later, see "Accounts" in the Prae project
+   notes: a small API would store the same query string per user, so this
+   page only needs a load/save call beside the existing link code. */
+
+(function () {
+  'use strict';
+
+  var ALPHA = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  var MAX = 40;
+  var STORE = 'prae-rost-saved';
+  var ROLE = { tank: 'T', heal: 'H', melee: 'M', ranged: 'R' };
+  var ROLE_NAME = { tank: 'Tank', heal: 'Healer', melee: 'Melee', ranged: 'Ranged' };
+
+  var specByKey = {}, specIndex = {}, clsByKey = {};
+  ROST.SPECS.forEach(function (s, i) { specByKey[s.key] = s; specIndex[s.key] = i; });
+  ROST.CLASSES.forEach(function (c) { clsByKey[c.key] = c; });
+
+  var state = { size: 10, raid: 'bd', slots: [] };
+  var picked = -1;   // slot chosen by tap, waiting for a second tap to swap
+  var dragFrom = -1; // slot being dragged
+  for (var i = 0; i < MAX; i++) state.slots.push({ spec: '', name: '' });
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function icon(name, alt) {
+    var img = el('img', 'ico');
+    img.src = 'icons/' + name + '.png';
+    img.alt = alt || '';
+    img.draggable = false;
+    return img;
+  }
+  function link(text, href, cls) {
+    var a = el('a', cls, text);
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    return a;
+  }
+  // Role marks on roster slots (5 Dec 2026): drawn here, not the game's art.
+  // A shield for tanks, a cross for healers, a sword for damage (melee and
+  // ranged alike); the slot's tooltip still names the exact role.
+  var ROLE_PATHS = {
+    tank: ['M8 1L14 3V8C14 11.5 11.3 14 8 15C4.7 14 2 11.5 2 8V3Z'],
+    heal: ['M6 2H10V6H14V10H10V14H6V10H2V6H6Z'],
+    dps:  ['M7 2.5L8 0.5L9 2.5V10H7Z', 'M4 10H12V11.5H4Z', 'M7.25 11.5H8.75V14H7.25Z', 'M6.25 14H9.75V15.5H6.25Z']
+  };
+  function roleIcon(role) {
+    var kind = role === 'tank' || role === 'heal' ? role : 'dps';
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('class', 'slot-role role-' + kind);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', kind === 'dps' ? 'Damage' : ROLE_NAME[role]);
+    ROLE_PATHS[kind].forEach(function (dd) {
+      var path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', dd);
+      path.setAttribute('fill', 'currentColor');
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+  function specLabel(spec) { return spec.name + ' ' + clsByKey[spec.cls].name; }
+
+  /* ---- URL <-> state ---- */
+
+  function encode() {
+    var c = '', names = [], lastName = -1;
+    for (var i = 0; i < state.size; i++) {
+      var s = state.slots[i];
+      c += s.spec ? ALPHA.charAt(specIndex[s.spec]) : '-';
+      names.push(s.name || '');
+      if (s.name) lastName = i;
+    }
+    c = c.replace(/-+$/, '');
+    var q = '?r=' + state.raid + '&s=' + state.size;
+    if (c) q += '&c=' + c;
+    if (lastName >= 0) q += '&n=' + names.slice(0, lastName + 1).map(encodeURIComponent).join('~');
+    return q;
+  }
+
+  function decode(search) {
+    var p = new URLSearchParams(search);
+    var size = parseInt(p.get('s'), 10);
+    var raid = p.get('r');
+    if ([10, 20, 40].indexOf(size) < 0) size = 10;
+    state.size = size;
+    state.raid = ROST.RAIDS.some(function (r) { return r.key === raid; }) ? raid : raidForSize(size);
+    var c = p.get('c') || '';
+    var n = (p.get('n') || '').split('~');
+    for (var i = 0; i < MAX; i++) {
+      // Past the end of the code charAt gives '', and indexOf('') is 0 --
+      // which was Arms Warrior in every empty slot. Empty stays empty.
+      var ch = c.charAt(i);
+      var k = ch ? ALPHA.indexOf(ch) : -1;
+      var spec = k >= 0 && ROST.SPECS[k] ? ROST.SPECS[k].key : '';
+      var name = '';
+      try { name = n[i] ? decodeURIComponent(n[i]).slice(0, 24) : ''; } catch (e) { name = ''; }
+      state.slots[i] = { spec: spec, name: spec ? name : '' };
+    }
+  }
+
+  function raidForSize(size) {
+    for (var i = 0; i < ROST.RAIDS.length; i++) if (ROST.RAIDS[i].size === size) return ROST.RAIDS[i].key;
+    return '';
+  }
+
+  function commit() {
+    try { history.replaceState(null, '', encode()); } catch (e) { /* file:// in some browsers */ }
+    render();
+  }
+
+  /* ---- Raids: the tabs are also the 10 / 20 / 40 toggle ---- */
+
+  function renderRaids() {
+    var box = $('raids');
+    box.textContent = '';
+    ROST.RAIDS.forEach(function (r) {
+      var b = el('button', 'raid' + (r.key === state.raid ? ' is-on' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', r.key === state.raid ? 'true' : 'false');
+      b.appendChild(icon(r.icon, ''));
+      b.appendChild(el('span', 'raid-name', r.name));
+      b.appendChild(el('span', 'raid-size', String(r.size)));
+      b.addEventListener('click', function () {
+        state.raid = r.key;
+        state.size = r.size;
+        picked = -1;
+        commit();
+      });
+      box.appendChild(b);
+    });
+
+    var r = ROST.RAIDS.filter(function (x) { return x.key === state.raid; })[0];
+    var line = $('raid-line');
+    line.textContent = '';
+    if (!r) return;
+    line.appendChild(el('span', null, r.bosses.length + (r.bosses.length === 1 ? ' boss' : ' bosses') + ' · ' + r.where.replace(/\..*$/, '')));
+    line.appendChild(link('Wowhead', ROST.wowhead(r.name), 'wh'));
+    // The boss list sits in the tooltip, out of the way.
+    line.title = r.bosses.join('\n') + '\n\n' + r.where + ' ' + r.gate;
+  }
+
+  /* ---- Spec strip ---- */
+
+  var SORT_KEY = 'prae-rost-sort';
+  var sortBy = 'class';
+  try { if (localStorage.getItem(SORT_KEY) === 'role') sortBy = 'role'; } catch (e) { /* default */ }
+
+  // Columns for the strip: one per class, or one per role (specs keep
+  // their class colour either way; nothing is hidden).
+  function paletteColumns() {
+    if (sortBy === 'role') {
+      return ['tank', 'heal', 'melee', 'ranged'].map(function (r) {
+        return { label: ROLE_NAME[r], color: '', specs: ROST.SPECS.filter(function (s) { return s.role === r; }) };
+      });
+    }
+    return ROST.CLASSES.map(function (c) {
+      return { label: c.name, color: c.color, specs: ROST.SPECS.filter(function (s) { return s.cls === c.key; }) };
+    });
+  }
+
+  function renderSort() {
+    Array.prototype.forEach.call(document.querySelectorAll('.sort-toggle button'), function (b) {
+      var on = b.getAttribute('data-sort') === sortBy;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function renderPalette() {
+    var box = $('palette');
+    box.textContent = '';
+    box.setAttribute('data-sort', sortBy);
+    renderSort();
+    paletteColumns().forEach(function (colDef) {
+      var col = el('div', 'spec-class');
+      if (colDef.color) col.style.setProperty('--cls', colDef.color);
+      var row = el('div', 'spec-icons');
+      col.appendChild(row);
+      colDef.specs.forEach(function (s) {
+        var b = el('button', 'spec');
+        b.style.setProperty('--cls', clsByKey[s.cls].color);
+        b.type = 'button';
+        b.title = specLabel(s) + ' · ' + ROLE_NAME[s.role];
+        b.setAttribute('aria-label', specLabel(s) + ', ' + ROLE_NAME[s.role]);
+        b.draggable = true;
+        // Icon, then the spec's name beside it: the spec alone under a class,
+        // spec and class under a role ("Holy" is two classes there).
+        var ic = el('span', 'spec-ic');
+        ic.appendChild(icon(s.icon, ''));
+        ic.appendChild(el('span', 'spec-role role-' + s.role, ROLE[s.role]));
+        b.appendChild(ic);
+        // Name, and the missing-buff dots under it.
+        var txt = el('span', 'spec-text');
+        txt.appendChild(el('span', 'spec-name', sortBy === 'role' ? specLabel(s) : s.name));
+        var dots = el('span', 'spec-dots');
+        dots.setAttribute('data-spec', s.key);
+        txt.appendChild(dots);
+        b.appendChild(txt);
+        b.addEventListener('dragstart', function (e) {
+          e.dataTransfer.setData('text/plain', 'spec:' + s.key);
+          e.dataTransfer.effectAllowed = 'copy';
+        });
+        b.addEventListener('click', function () { addSpec(s.key); });
+        row.appendChild(b);
+      });
+      col.appendChild(el('span', 'spec-cls', colDef.label));
+      box.appendChild(col);
+    });
+    renderDots();
+  }
+
+  /* A dot on each spec for every kind of effect it would add that the roster
+     is missing (5 Dec 2026), coloured by ROST.EFFECTS; the coverage list
+     marks its missing rows the same way. */
+  var fxByKey = {};
+  ROST.EFFECTS.forEach(function (f) { fxByKey[f.key] = f; });
+
+  function specGives(spec) {
+    return (ROST.CLASS_GIVES[spec.cls] || []).concat(spec.gives || []);
+  }
+  // Whether adding this spec moves a buff on: it gives it, or for a
+  // one-per-caster buff (a third Blessing) it is one more of that class.
+  function fills(spec, b) {
+    if (b.nth) return spec.cls === b.cls;
+    return specGives(spec).indexOf(b.key) >= 0;
+  }
+  function renderDots() {
+    var missing = ROST.BUFFS.filter(function (b) { return coverage(b).status !== 'ok'; });
+    Array.prototype.forEach.call(document.querySelectorAll('.spec-dots'), function (box) {
+      var spec = specByKey[box.getAttribute('data-spec')];
+      box.textContent = '';
+      if (!spec) return;
+      var byFx = {};
+      missing.forEach(function (b) {
+        if (fills(spec, b)) (byFx[b.fx] = byFx[b.fx] || []).push(b.name);
+      });
+      ROST.EFFECTS.forEach(function (f) {
+        if (!byFx[f.key]) return;
+        var d = el('span', 'dot');
+        d.style.background = f.color;
+        d.title = f.name + ': ' + byFx[f.key].join(', ');
+        box.appendChild(d);
+      });
+    });
+  }
+
+  function wirePalette() {
+    var box = $('palette');
+    Array.prototype.forEach.call(document.querySelectorAll('.sort-toggle button'), function (b) {
+      b.addEventListener('click', function () {
+        sortBy = b.getAttribute('data-sort');
+        try { localStorage.setItem(SORT_KEY, sortBy); } catch (e) { /* per-device only */ }
+        renderPalette();
+      });
+    });
+
+    // Dropping a roster slot back on the strip removes it.
+    box.addEventListener('dragover', function (e) {
+      if (dragFrom >= 0) { e.preventDefault(); box.classList.add('is-drop'); }
+    });
+    box.addEventListener('dragleave', function () { box.classList.remove('is-drop'); });
+    box.addEventListener('drop', function (e) {
+      box.classList.remove('is-drop');
+      var d = e.dataTransfer.getData('text/plain');
+      if (d.indexOf('slot:') === 0) {
+        e.preventDefault();
+        state.slots[parseInt(d.slice(5), 10)] = { spec: '', name: '' };
+        commit();
+      }
+    });
+  }
+
+  function addSpec(key) {
+    for (var i = 0; i < state.size; i++) {
+      if (!state.slots[i].spec) {
+        state.slots[i] = { spec: key, name: '' };
+        commit();
+        return;
+      }
+    }
+    toast('The roster is full.');
+  }
+
+  /* ---- Groups ---- */
+
+  function renderGroups() {
+    var box = $('groups');
+    box.textContent = '';
+    box.setAttribute('data-size', state.size);
+    // Groups run down the page, two to a block of ten players; blocks sit
+    // side by side, two at most, each pair of blocks a row under a rule.
+    var block = null;
+    for (var g = 0; g < state.size / 5; g++) {
+      if (g % 2 === 0) {
+        block = el('div', 'group-block');
+        box.appendChild(block);
+      }
+      var grp = el('div', 'group');
+      grp.appendChild(el('div', 'group-head', 'Group ' + (g + 1)));
+      for (var j = 0; j < 5; j++) grp.appendChild(slotEl(g * 5 + j));
+      block.appendChild(grp);
+    }
+  }
+
+  function slotEl(i) {
+    var s = state.slots[i];
+    var spec = specByKey[s.spec];
+    var d = el('div', 'slot' + (spec ? ' is-full' : '') + (picked === i ? ' is-picked' : ''));
+
+    if (spec) {
+      d.style.setProperty('--cls', clsByKey[spec.cls].color);
+      d.draggable = true;
+      d.title = specLabel(spec) + ' · ' + ROLE_NAME[spec.role];
+      var ic = icon(spec.icon, specLabel(spec));
+      ic.addEventListener('click', function () { pick(i); });
+      d.appendChild(ic);
+      var inp = el('input', 'slot-name');
+      inp.type = 'text';
+      inp.maxLength = 24;
+      inp.placeholder = specLabel(spec);
+      inp.value = s.name;
+      inp.setAttribute('aria-label', 'Player name, ' + specLabel(spec));
+      inp.addEventListener('change', function () {
+        state.slots[i].name = inp.value.trim().replace(/~/g, '');
+        commit();
+      });
+      d.appendChild(inp);
+      d.appendChild(roleIcon(spec.role));
+      var x = el('button', 'slot-x', '×');
+      x.type = 'button';
+      x.title = 'Remove';
+      x.setAttribute('aria-label', 'Remove ' + specLabel(spec));
+      x.addEventListener('click', function () {
+        state.slots[i] = { spec: '', name: '' };
+        if (picked === i) picked = -1;
+        commit();
+      });
+      d.appendChild(x);
+
+      d.addEventListener('dragstart', function (e) {
+        if (e.target !== d) return;
+        dragFrom = i;
+        e.dataTransfer.setData('text/plain', 'slot:' + i);
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      d.addEventListener('dragend', function () { dragFrom = -1; });
+    } else {
+      d.addEventListener('click', function () { if (picked >= 0) pick(i); });
+    }
+
+    d.addEventListener('dragover', function (e) { e.preventDefault(); d.classList.add('is-over'); });
+    d.addEventListener('dragleave', function () { d.classList.remove('is-over'); });
+    d.addEventListener('drop', function (e) {
+      e.preventDefault();
+      d.classList.remove('is-over');
+      var data = e.dataTransfer.getData('text/plain');
+      if (data.indexOf('spec:') === 0) {
+        var key = data.slice(5);
+        if (specByKey[key]) { state.slots[i] = { spec: key, name: '' }; commit(); }
+      } else if (data.indexOf('slot:') === 0) {
+        swap(parseInt(data.slice(5), 10), i);
+      }
+    });
+    return d;
+  }
+
+  function pick(i) {
+    if (picked < 0) { picked = i; render(); return; }
+    var from = picked;
+    picked = -1;
+    if (from === i) { render(); return; }
+    swap(from, i);
+  }
+
+  function swap(a, b) {
+    if (a === b || isNaN(a)) return;
+    var t = state.slots[a];
+    state.slots[a] = state.slots[b];
+    state.slots[b] = t;
+    commit();
+  }
+
+  /* ---- Coverage ---- */
+
+  function gives(slot) {
+    var spec = specByKey[slot.spec];
+    return (ROST.CLASS_GIVES[spec.cls] || []).concat(spec.gives || []);
+  }
+
+  function who(i) {
+    var s = state.slots[i];
+    return s.name || specLabel(specByKey[s.spec]);
+  }
+
+  // "Arms Warrior, Arms Warrior, Tankard" -> "Arms Warrior ×2, Tankard"
+  function tally(names) {
+    var order = [], n = {};
+    names.forEach(function (x) { if (!n[x]) { n[x] = 0; order.push(x); } n[x]++; });
+    return order.map(function (x) { return n[x] > 1 ? x + ' ×' + n[x] : x; }).join(', ');
+  }
+
+  function coverage(b) {
+    var filled = [];
+    for (var i = 0; i < state.size; i++) if (state.slots[i].spec) filled.push(i);
+    var has = filled.filter(function (i) { return gives(state.slots[i]).indexOf(b.key) >= 0; });
+
+    if (b.nth) {
+      var ofCls = filled.filter(function (i) { return specByKey[state.slots[i].spec].cls === b.cls; });
+      if (ofCls.length >= b.nth) return { status: 'ok', note: who(ofCls[b.nth - 1]) };
+      return { status: 'no', note: 'Needs ' + b.nth + ' ' + clsByKey[b.cls].name + 's (' + ofCls.length + ' now)' };
+    }
+
+    if (b.group) {
+      var groups = 0, covered = 0, names = [];
+      for (var g = 0; g < state.size / 5; g++) {
+        var members = filled.filter(function (i) { return Math.floor(i / 5) === g; });
+        if (!members.length) continue;
+        groups++;
+        var giver = members.filter(function (i) { return has.indexOf(i) >= 0; });
+        if (giver.length) { covered++; names.push('G' + (g + 1) + ': ' + who(giver[0])); }
+      }
+      if (!groups) return { status: 'no', note: '' };
+      return {
+        status: covered === groups ? 'ok' : covered ? 'part' : 'no',
+        count: covered + '/' + groups,
+        note: names.join(', ')
+      };
+    }
+
+    return has.length
+      ? { status: 'ok', note: tally(has.map(who)) }
+      : { status: 'no', note: '' };
+  }
+
+  // Under a buff, icons instead of names (5 Dec 2026, at the user's word):
+  // the roster's specs that give it, bright, once each with a count; when
+  // the roster has none, every spec that could, dimmed. The spec's name and
+  // what it does for this buff are on hover.
+  function covSpecs(b) {
+    var row = el('span', 'cov-by');
+    var count = {}, order = [];
+    for (var i = 0; i < state.size; i++) {
+      var s = specByKey[state.slots[i].spec];
+      if (!s || !fills(s, b)) continue;
+      if (!count[s.key]) { count[s.key] = 0; order.push(s); }
+      count[s.key]++;
+    }
+    var have = order.length > 0;
+    var list = have ? order : ROST.SPECS.filter(function (s) { return fills(s, b); });
+    list.forEach(function (s) {
+      var c = el('span', 'cov-spec' + (have ? '' : ' is-could'));
+      c.style.setProperty('--cls', clsByKey[s.cls].color);
+      c.appendChild(icon(s.icon, specLabel(s)));
+      var n = count[s.key] || 0;
+      if (n > 1) c.appendChild(el('span', 'cov-spec-n', '×' + n));
+      var help;
+      if (have && b.nth) help = n > 1 ? n + ' in the roster.' : 'In the roster.';
+      else if (have) help = n > 1 ? n + ' in the roster give ' + b.name + '.' : 'In the roster; gives ' + b.name + '.';
+      else help = 'Not in the roster. Add one for ' + b.name + '.';
+      if (b.nth) help += ' Needs ' + b.nth + ' ' + clsByKey[b.cls].name + (b.nth > 1 ? 's' : '') + ' in all.';
+      if (b.group) help += ' Covers only its own group.';
+      c.title = specLabel(s) + '\n' + help;
+      row.appendChild(c);
+    });
+    return row;
+  }
+
+  var FOLD_KEY = 'prae-rost-folded';
+  var covFolded = {};
+  try { covFolded = JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch (e) { covFolded = {}; }
+
+  function renderCoverage() {
+    var box = $('coverage');
+    box.textContent = '';
+    var totalOk = 0, total = 0;
+    ROST.SCOPES.forEach(function (sc) {
+      // Each section folds (5 Dec 2026, at the user's word); which are
+      // folded is kept per device.
+      var sec = el('details', 'cov-scope');
+      sec.open = !covFolded[sc.key];
+      var sum = el('summary', 'cov-sum');
+      sum.appendChild(el('span', null, sc.name));
+      var scCount = el('span', 'cov-sum-n');
+      sum.appendChild(scCount);
+      sec.appendChild(sum);
+      sec.addEventListener('toggle', function () {
+        if (sec.open) delete covFolded[sc.key]; else covFolded[sc.key] = true;
+        try { localStorage.setItem(FOLD_KEY, JSON.stringify(covFolded)); } catch (e) { /* per-device only */ }
+      });
+      var scOk = 0, scTotal = 0;
+      var ul = el('ul', 'cov-list');
+      ROST.BUFFS.filter(function (b) { return b.scope === sc.key; }).forEach(function (b) {
+        var r = coverage(b);
+        total++;
+        scTotal++;
+        if (r.status === 'ok') { totalOk++; scOk++; }
+        var li = el('li', 'cov cov-' + r.status);
+        var a = link('', ROST.wowhead(b.q), 'cov-ico');
+        a.title = b.q + ' on Wowhead';
+        a.appendChild(icon(b.icon, b.q));
+        li.appendChild(a);
+        var t = el('div', 'cov-text');
+        var nm = el('span', 'cov-name');
+        if (r.status !== 'ok' && fxByKey[b.fx]) {
+          var dot = el('span', 'dot');
+          dot.style.background = fxByKey[b.fx].color;
+          dot.title = fxByKey[b.fx].name;
+          nm.appendChild(dot);
+        }
+        nm.appendChild(document.createTextNode(b.name));
+        t.appendChild(nm);
+        t.appendChild(covSpecs(b));
+        li.appendChild(t);
+        li.appendChild(el('span', 'cov-mark', r.count || (r.status === 'ok' ? '✓' : '–')));
+        li.title = r.note ? b.by + '\n' + r.note : b.by;
+        ul.appendChild(li);
+      });
+      scCount.textContent = scOk + ' / ' + scTotal;
+      sec.appendChild(ul);
+      box.appendChild(sec);
+    });
+    $('cov-total').textContent = totalOk + ' / ' + total;
+  }
+
+  /* ---- Tool row ---- */
+
+  function renderRoles() {
+    var n = { tank: 0, heal: 0, dps: 0 }, filled = 0;
+    for (var i = 0; i < state.size; i++) {
+      var s = specByKey[state.slots[i].spec];
+      if (!s) continue;
+      filled++;
+      if (s.role === 'tank') n.tank++;
+      else if (s.role === 'heal') n.heal++;
+      else n.dps++;
+    }
+    var sug = ROST.SUGGEST[state.size];
+    var box = $('roles');
+    box.textContent = '';
+    function part(letter, cls, v, k, label) {
+      var p = el('span', 'role-count');
+      p.appendChild(el('span', 'role-' + cls, letter));
+      p.appendChild(document.createTextNode(' ' + v));
+      p.title = label + (sug ? ' (suggested ' + sug[k] + ')' : '');
+      box.appendChild(p);
+    }
+    part('T', 'tank', n.tank, 'tank', 'Tanks');
+    part('H', 'heal', n.heal, 'heal', 'Healers');
+    part('D', 'dps', n.dps, 'dps', 'Damage');
+    box.appendChild(el('span', 'role-fill', filled + '/' + state.size));
+  }
+
+  function renderTemplates() {
+    var sel = $('templates');
+    sel.textContent = '';
+    // The label on the closed list only: hidden from the open list, which
+    // holds the templates and nothing else.
+    var first = el('option', null, 'Template');
+    first.value = '';
+    first.disabled = true;
+    first.hidden = true;
+    first.selected = true;
+    sel.appendChild(first);
+    ROST.TEMPLATES.forEach(function (t, i) {
+      if (t.size !== state.size) return;
+      var o = el('option', null, t.name);
+      o.value = String(i);
+      sel.appendChild(o);
+    });
+  }
+
+  function wireTemplates() {
+    var sel = $('templates');
+    sel.addEventListener('change', function () {
+      var t = ROST.TEMPLATES[parseInt(sel.value, 10)];
+      sel.selectedIndex = 0;
+      if (!t) return;
+      var flat = [];
+      t.groups.forEach(function (g) { flat = flat.concat(g); });
+      for (var i = 0; i < state.size; i++) state.slots[i] = { spec: flat[i] || '', name: '' };
+      picked = -1;
+      commit();
+      toast('Loaded the ' + t.name + ' template.');
+    });
+  }
+
+  /* ---- Saved rosters (this browser only) ---- */
+
+  function readSaved() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; }
+  }
+  function writeSaved(list) {
+    try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch (e) { return false; }
+  }
+
+  function renderSaved(selected) {
+    var sel = $('saved-list');
+    var list = readSaved();
+    sel.textContent = '';
+    var first = el('option', null, list.length ? 'Saved' : 'Saved (none)');
+    first.value = '';
+    sel.appendChild(first);
+    list.forEach(function (r, i) {
+      var o = el('option', null, r.name);
+      o.value = String(i);
+      sel.appendChild(o);
+    });
+    sel.value = selected != null ? String(selected) : '';
+    disarm();
+    $('saved-del').hidden = sel.value === '';
+  }
+
+  var armed = false;
+  function disarm() {
+    armed = false;
+    var b = $('saved-del');
+    b.textContent = 'Delete';
+    b.classList.remove('is-armed');
+  }
+
+  function wireSaved() {
+    var sel = $('saved-list');
+    sel.addEventListener('change', function () {
+      var idx = parseInt(sel.value, 10);
+      var r = readSaved()[idx];
+      if (r) {
+        decode(r.q);
+        picked = -1;
+        commit();
+        toast('Loaded “' + r.name + '”.');
+      }
+      renderSaved(r ? idx : null);
+    });
+    $('save-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('save-name').value.trim();
+      if (!name) { $('save-name').focus(); return; }
+      var list = readSaved().filter(function (r) { return r.name !== name; });
+      list.unshift({ name: name, q: encode() });
+      if (writeSaved(list)) { toast('Saved “' + name + '” in this browser.'); $('save-name').value = ''; }
+      else toast('This browser blocked saving. Copy the link instead.');
+      renderSaved(0);
+    });
+    $('saved-del').addEventListener('click', function () {
+      var b = $('saved-del');
+      if (!armed) { armed = true; b.textContent = 'Confirm'; b.classList.add('is-armed'); return; }
+      var list = readSaved();
+      list.splice(parseInt(sel.value, 10), 1);
+      writeSaved(list);
+      renderSaved(null);
+    });
+    $('saved-del').addEventListener('blur', disarm);
+  }
+
+  /* ---- Misc ---- */
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 2400);
+  }
+
+  function copyLink() {
+    var url = location.href.split('?')[0] + encode();
+    function done() { toast('Link copied. Anyone with it sees this roster.'); }
+    function fallback(u) {
+      var ta = el('textarea');
+      ta.value = u;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast(u); }
+      ta.remove();
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(done, function () { fallback(url); });
+    } else fallback(url);
+  }
+
+  function render() {
+    renderRaids();
+    renderGroups();
+    renderRoles();
+    renderTemplates();
+    renderCoverage();
+    renderDots();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    decode(location.search);
+    renderPalette();
+    wirePalette();
+    wireTemplates();
+    wireSaved();
+    renderSaved(null);
+
+    var clearArmed = false;
+    function clearDisarm() {
+      clearArmed = false;
+      $('clear').textContent = 'Clear';
+      $('clear').classList.remove('is-armed');
+    }
+    $('clear').addEventListener('click', function () {
+      if (!clearArmed) { clearArmed = true; $('clear').textContent = 'Confirm'; $('clear').classList.add('is-armed'); return; }
+      clearDisarm();
+      for (var i = 0; i < MAX; i++) state.slots[i] = { spec: '', name: '' };
+      picked = -1;
+      commit();
+    });
+    $('clear').addEventListener('blur', clearDisarm);
+    $('copy').addEventListener('click', copyLink);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && picked >= 0) { picked = -1; render(); }
+    });
+
+    commit();
+  });
+})();
