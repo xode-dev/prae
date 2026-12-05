@@ -17,7 +17,7 @@
 
   <div class="rost">
     <header class="row head">
-      <h1><span class="bracket" aria-hidden="true">|&lt;</span> roster <span class="bracket" aria-hidden="true">/&gt;</span></h1>
+      <h1><span class="bracket" aria-hidden="true"><span class="pipe" id="rost-pipe">|</span>&lt;</span> <span id="rost-title">roster</span> <span class="bracket" aria-hidden="true">/&gt;</span></h1>
       <nav class="raids" id="raids" aria-label="Raid"></nav>
     </header>
     <p class="raid-line" id="raid-line"></p>
@@ -42,12 +42,9 @@
     <main class="groups" id="groups" aria-label="Groups"></main>
 
     <div class="row tools tools-save">
-      <span class="tool-group">
-        <select id="saved-list" aria-label="Saved rosters"></select>
-        <button type="button" class="btn" id="saved-del" hidden>Delete</button>
-      </span>
+      <ul class="saved" id="saved-list" aria-label="Saved rosters" hidden></ul>
       <form class="save-form" id="save-form">
-        <input type="text" id="save-name" maxlength="40" placeholder="Name" aria-label="Roster name" />
+        <input type="text" id="save-name" maxlength="40" placeholder="New" aria-label="New roster name" />
         <button type="submit" class="btn" disabled>Save</button>
       </form>
     </div>

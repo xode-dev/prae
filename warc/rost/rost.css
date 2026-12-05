@@ -16,6 +16,7 @@ body.page-rost {
   --text: "PT Sans Narrow", "Arial Narrow", sans-serif;
   --mono: "Barlow Condensed", "Arial Narrow", sans-serif;
   --ctl: 32px;
+  --btn: 28px; /* square icon buttons and the boxes beside them */
   --label: 600 13px/18px "Barlow Condensed", "Arial Narrow", sans-serif;
   font-family: var(--text);
   display: block;
@@ -51,7 +52,7 @@ body.page-rost::before {
   border-radius: 2px;
 }
 .row { display: flex; align-items: center; gap: 16px; }
-.ico { display: block; width: 32px; height: 32px; border-radius: 2px; }
+.ico { display: block; width: 32px; height: 32px; border-radius: 0; } /* square, hover outlines too (5 Dec 2026) */
 
 /* Small uppercase labels: Specs, Group n, Coverage, section names. */
 .spec-head, .group-head, .cov-head, .cov-scope h3 {
@@ -91,11 +92,11 @@ body.page-rost::before {
   border-bottom: 1px solid var(--line);
   text-align: right;
   font: 15px var(--mono);
-  color: var(--muted);
-  cursor: help;
+  color: rgba(166, 166, 166, 0.35); /* the faded grey the idle buttons had (desaturated gold at 0.35) */
 }
-.raid-line .wh { margin-left: 16px; color: var(--rost-accent); text-decoration: none; }
-.raid-line .wh:hover { color: var(--accent); }
+.raid-info { cursor: help; }
+.raid-line .wh { margin-left: 16px; color: inherit; text-decoration: none; }
+.raid-line .wh:hover, .raid-line .wh:focus-visible { color: var(--rost-accent); }
 
 /* ---- Three columns ---- */
 .layout {
@@ -177,13 +178,38 @@ body.page-rost::before {
 
 /* ---- Tool rows (above and below the groups) ---- */
 .tools { justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; height: auto; min-height: 32px; }
-.tools-save { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tools-save { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 8px; }
+/* Saved rosters: one row each above Name / Save, Delete on the right (5 Dec
+   2026, after Arc's record lists). The name reads like the Name box. */
+.saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.saved[hidden] { display: none; }
+.saved-row { display: flex; align-items: center; gap: 8px; }
+.saved-name {
+  flex: 1; min-width: 0; height: var(--btn); padding: 0 10px;
+  border: 1px solid transparent; border-radius: 2px; background: rgba(216, 212, 196, 0.05); /* a filled panel, like Arc's page list; no border at rest */
+  color: var(--muted); font: 400 15px var(--mono); text-align: left; cursor: pointer; transition: background-color 0.12s ease-out;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.saved-name:focus-visible { outline: none; }
+/* Hover lights the row's background, no outline (5 Dec 2026, at the user's word). */
+.saved-row:hover .saved-name, .saved-row:focus-within .saved-name { background: linear-gradient(to right, rgba(216, 212, 196, 0.052), rgba(216, 212, 196, 0.13)); } /* grows left to right: 40% at the left, full at the right */
+.saved-row:hover .saved-del:not(.is-armed), .saved-row:focus-within .saved-del:not(.is-armed) { background: rgba(216, 212, 196, 0.13); }
+.saved-name:hover, .saved-name:focus-visible { color: var(--accent); }
+.saved-row.is-current .saved-name { color: var(--accent); background: rgba(216, 212, 196, 0.09); }
+/* A row's Delete is part of the row (5 Dec 2026, at the user's word): the
+   same filled panel, no border at rest, its bin faint until the row is
+   hovered or in use, gold border on its own hover. Armed Confirm stays red. */
+.saved-row .saved-del:not(.is-armed) { background: rgba(216, 212, 196, 0.05); border-color: transparent; color: var(--muted); transition: color 0.12s, border-color 0.12s; }
+.saved-row .saved-del:not(.is-armed) svg { opacity: 0.35; transition: opacity 0.12s; }
+.saved-row:hover .saved-del:not(.is-armed) svg, .saved-row:focus-within .saved-del:not(.is-armed) svg { opacity: 1; }
+.saved-row.is-current .saved-del:not(.is-armed) { background: rgba(216, 212, 196, 0.09); }
+.saved-row .saved-del:not(.is-armed):hover, .saved-row .saved-del:not(.is-armed):focus-visible { background: rgba(216, 212, 196, 0.2); border-color: transparent; color: var(--accent); outline: none; }
 .tool-group, .save-form { display: flex; align-items: center; gap: 8px; }
 .tool-group[hidden] { display: none; }
 .roles { display: flex; gap: 16px; font: 600 16px var(--mono); color: var(--fg); }
 .role-fill { color: var(--muted); }
 .btn, .tools select, .save-form input {
-  height: var(--ctl);
+  height: var(--btn);
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -199,20 +225,30 @@ body.page-rost::before {
 /* Buttons sit in a desaturated gold and come to full gold on hover (5 Dec
    2026, at the user's word); unavailable ones also fade. Confirm stays red. */
 .btn { border-color: color-mix(in srgb, var(--rost-accent) 60%, transparent); color: var(--rost-accent); filter: saturate(0); transition: filter 0.15s, color 0.15s; }
-.btn:hover:not(:disabled), .btn:focus-visible:not(:disabled) { filter: none; border-color: var(--rost-accent); outline: none; }
+/* Available = the cream of the help text, like the name box in use (5 Dec
+   2026, at the user's word); hover = gold. */
+.btn:disabled { border-color: var(--line); color: var(--muted); } /* unavailable = dark, like the idle Name box */
+.btn:not(:disabled) { filter: none; border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+.btn:hover:not(:disabled), .btn:focus-visible:not(:disabled) { filter: none; border-color: var(--rost-accent); color: var(--rost-accent); outline: none; }
 /* The name box fades like Save until hovered or in use. */
 .save-form input { opacity: 0.35; filter: saturate(0); transition: opacity 0.15s; }
-.save-form input:hover, .save-form input:focus { opacity: 1; filter: none; border-color: color-mix(in srgb, var(--rost-accent) 60%, transparent); }
+.save-form input:hover, .save-form input:focus { opacity: 1; filter: none; border-color: var(--rost-accent); outline: none; }
+.save-form input:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.tools select:hover { border-color: var(--rost-accent); }
+.tools select:focus, .tools select:focus-visible { outline: none; border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.btn.is-lit { filter: none; border-color: var(--rost-accent); color: var(--accent); background: rgba(192, 167, 80, 0.3); transition: none; }
 .btn.is-armed { filter: none; border-color: var(--hover); color: #fff; background: rgba(120, 48, 24, 0.35); }
 .btn.is-armed:hover, .btn.is-armed:focus-visible { filter: none; border-color: var(--hover); color: var(--accent); }
 /* One size for Clear / Confirm / Copy / Save / Delete (5 Dec 2026). */
-.btn { width: 76px; padding: 0; text-align: center; flex: none; }
+.btn { width: var(--btn); padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.btn svg { display: block; }
 .tools select { padding-right: 4px; cursor: pointer; }
 .tools select option { background: #18181c; color: var(--fg); }
 /* Name and Save fill the row (5 Dec 2026). */
 .tools-save .save-form { flex: 1; }
 .save-form input { flex: 1; min-width: 0; width: auto; font-weight: 400; }
 .save-form input::placeholder { color: var(--muted); }
+.save-form input:focus::placeholder { color: transparent; } /* "New" goes away once the box is selected */
 
 /* ---- Groups (middle): blocks of ten (two groups, one above the other),
    two blocks to a row at most, a rule between rows ---- */
@@ -223,7 +259,7 @@ body.page-rost::before {
   gap: 16px;
 }
 .group-block { display: grid; gap: 16px; align-content: start; min-width: 0; }
-.group-block:nth-child(n+3) { padding-top: 16px; border-top: 1px solid var(--line); }
+.group-block:nth-child(n+3) { padding-top: 16px; } /* no divider between blocks (5 Dec 2026, at the user's word) */
 .group { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .group-head { height: 16px; }
 
@@ -280,7 +316,7 @@ body.page-rost::before {
 /* ---- Coverage (right): list form ---- */
 .coverage { min-width: 0; }
 .cov-head { display: flex; align-items: center; justify-content: space-between; height: 32px; }
-#cov-total { color: var(--rost-accent); }
+#cov-total { color: var(--muted); }
 /* Collapse / expand all: the artifacts' stacked arrow pair. */
 .cov-right { display: flex; align-items: center; gap: 10px; }
 .idxctl { display: flex; gap: 6px; flex: none; }
@@ -352,18 +388,23 @@ body.page-rost::before {
 .cov-list { margin-top: 6px; }
 .cov-cat { display: none; }
 /* A row: icon, the stat and its spell, who gives it, the mark. */
-.cov { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px; border-radius: 2px; cursor: help; }
+.cov { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px; border-radius: 2px; }
+.cov-stat, .cov-mark { cursor: help; }
 .cov-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; line-height: 18px; }
-.cov-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; font-size: 14px; }
+.cov-name { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 0 6px; min-width: 0; font-size: 14px; }
 .cov-stat { flex: none; }
+.cov-spell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 /* Abilities: one icon each, linking to Wowhead; bright when the roster casts
    it, dimmed when nobody does yet. */
 .cov-by { display: flex; flex-wrap: wrap; gap: 4px; }
+.cov-sn { cursor: help; }
+.cov-sn.is-hot { color: var(--accent); }
+.cov.is-hot .cov-stat, .cov-stat:hover { color: var(--rost-accent); }
 .cov-ab { display: block; flex: none; line-height: 0; }
 .cov-ab .ico { width: 22px; height: 22px; }
 .cov .cov-ab:not(.is-could) .ico { filter: none; opacity: 1; }
 .cov-ab.is-could .ico { filter: grayscale(0.7); opacity: 0.45; }
-.cov-ab:hover .ico, .cov-ab:focus-visible .ico { filter: none; opacity: 1; outline: 1px solid var(--rost-accent); outline-offset: 1px; }
+.cov-ab:hover .ico, .cov-ab:focus-visible .ico, .cov-ab.is-hot .ico { filter: none; opacity: 1; outline: 1px solid var(--accent); outline-offset: 1px; }
 .cov-ab:focus-visible { outline: none; }
 /* Specs lit by a hovered ability; the rest of the list dims. */
 .specs.is-lighting .spec { opacity: 0.3; transition: opacity 0.12s; }
@@ -406,7 +447,16 @@ body.page-rost::before {
   .rost { padding: 16px; }
   .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .groups { grid-template-columns: minmax(0, 1fr); }
-  .group-block:nth-child(n+2) { padding-top: 16px; border-top: 1px solid var(--line); }
+  .group-block:nth-child(n+2) { padding-top: 16px; }
   .raid-line { text-align: left; }
   .raids { grid-auto-flow: row; grid-template-columns: 1fr; width: 100%; }
 }
+/* Clear, Copy and Save match the saved rows' Delete (5 Dec 2026, at the user's
+   word): a filled panel, no border, the icon faint while unavailable; hover
+   lights the panel and turns the icon cream. Armed Clear stays red and
+   Copy's click flash stays gold. */
+#clear:not(.is-armed), #copy:not(.is-lit), .save-form .btn { background: rgba(216, 212, 196, 0.05); border-color: transparent; color: var(--muted); opacity: 1; transition: background-color 0.12s, color 0.12s; }
+#clear:disabled svg, #copy:disabled svg, .save-form .btn:disabled svg { opacity: 0.35; }
+#clear:not(.is-armed):not(:disabled):hover, #clear:not(.is-armed):not(:disabled):focus-visible,
+#copy:not(.is-lit):not(:disabled):hover, #copy:not(.is-lit):not(:disabled):focus-visible,
+.save-form .btn:not(:disabled):hover, .save-form .btn:not(:disabled):focus-visible { background: rgba(216, 212, 196, 0.2); border-color: transparent; color: var(--accent); outline: none; }
