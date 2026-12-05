@@ -124,9 +124,9 @@ ROST.BUFFS = [
   { key: 'shprot',  scope: 'party', cat: 'Resistance', row: 'Resistance', stat: 'Magic', name: 'Shadow Protection',   by: 'Priest', icon: 'spell_shadow_antishadow', id: 976, q: 'Shadow Protection' },
   { key: 'motw',    scope: 'party', cat: 'Resistance', row: 'Resistance', stat: 'Armor', name: 'Mark of the Wild',    by: 'Druid', icon: 'spell_nature_regeneration', id: 1126, q: 'Mark of the Wild' },
   { key: 'int',     scope: 'party', cat: 'Magic', stat: 'Cast', name: 'Intellect',           by: 'Arcane Intellect (Mage)', icon: 'spell_holy_magicalsentry', id: 1459, q: 'Arcane Intellect' },
-  { key: 'kings',   ex: 'blessing', scope: 'party', cat: 'General', stat: 'General', name: 'Blessing of Kings',   by: 'First Paladin', icon: 'spell_magic_greaterblessingofkings', id: 20217, q: 'Blessing of Kings', nth: 1, cls: 'paladin' },
-  { key: 'wisdom',  ex: 'blessing', scope: 'party', cat: 'Mana', row: 'Regeneration', stat: 'Regeneration', name: 'Blessing of Wisdom',  by: 'Second Paladin', icon: 'spell_holy_sealofwisdom', id: 19742, q: 'Blessing of Wisdom', nth: 2, cls: 'paladin' },
-  { key: 'might',   ex: 'blessing', scope: 'party', cat: 'Melee', stat: 'Melee', name: 'Blessing of Might',   by: 'Third Paladin', icon: 'spell_holy_fistofjustice', id: 19740, q: 'Blessing of Might', nth: 3, cls: 'paladin' },
+  { key: 'kings',   ex: 'blessing', scope: 'party', cat: 'General', stat: 'General', name: 'Blessing of Kings',   by: 'Any Paladin', icon: 'spell_magic_greaterblessingofkings', id: 20217, q: 'Blessing of Kings', nth: 1, cls: 'paladin' },
+  { key: 'wisdom',  ex: 'blessing', scope: 'party', cat: 'Mana', row: 'Regeneration', stat: 'Regeneration', name: 'Blessing of Wisdom',  by: 'Any Paladin, for casters', icon: 'spell_holy_sealofwisdom', id: 19742, q: 'Blessing of Wisdom', nth: 1, cls: 'paladin' },
+  { key: 'might',   ex: 'blessing', scope: 'party', cat: 'Melee', stat: 'Melee', name: 'Blessing of Might',   by: 'Any Paladin, for melee', icon: 'spell_holy_fistofjustice', id: 19740, q: 'Blessing of Might', nth: 1, cls: 'paladin' },
 
   { key: 'aura',    scope: 'combat', cat: 'Resistance', row: 'Resistance', stat: 'Armor', group: true, name: 'Paladin aura',        by: 'Paladin in the group', icon: 'spell_holy_devotionaura', id: 465, q: 'Devotion Aura' },
   { key: 'spring',  ex: 'totem', scope: 'combat', cat: 'Mana', row: 'Regeneration', stat: 'Regeneration', group: true, name: 'Mana Spring',         by: 'Shaman in the group', icon: 'spell_nature_manaregentotem', id: 5675, q: 'Mana Spring Totem' },
@@ -174,7 +174,7 @@ ROST.CATS = {
    only one of them, so each needs its own caster. Coverage shows each group
    on its own line. */
 ROST.EXCLUSIVE = [
-  { key: 'blessing', name: 'Blessings', note: 'One Blessing per Paladin' },
+  { key: 'blessing', name: 'Blessings', note: 'Paladins choose each player\u2019s Blessing (Might for melee, Wisdom for casters), so one Paladin counts for all three for now' },
   { key: 'curse',    name: 'Curses',    note: 'One curse per Warlock' },
   { key: 'totem',    name: 'Totems',    note: 'One totem of each element per Shaman' }
 ];

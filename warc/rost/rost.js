@@ -513,6 +513,32 @@
     node.addEventListener('mouseleave', function () { lightSpecs([]); });
     node.addEventListener('blur', function () { lightSpecs([]); });
   }
+  // Hovering a spec in the left list (not a roster slot) lights every coverage
+  // ability that spec gives (5 Dec 2026, at the user's word): the reverse
+  // of hovering an ability, which lights its specs.
+  var covUnits = [];
+  function lightCoverage(key) {
+    var rows = [];
+    covUnits.forEach(function (u) {
+      var on = !!key && u.keys.indexOf(key) >= 0;
+      u.nodes.forEach(function (n) { n.classList.toggle('is-hot', on); });
+      if (on && rows.indexOf(u.row) < 0) rows.push(u.row);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.cov.is-hot'), function (r) {
+      if (rows.indexOf(r) < 0) r.classList.remove('is-hot');
+    });
+    rows.forEach(function (r) { r.classList.add('is-hot'); });
+  }
+  function wireSpecHover(box, sel, attr) {
+    var cur = null;
+    box.addEventListener('mouseover', function (e) {
+      var t = e.target.closest ? e.target.closest(sel) : null;
+      var k = t ? t.getAttribute(attr) : null;
+      if (k !== cur) { cur = k; lightCoverage(k); }
+    });
+    box.addEventListener('mouseleave', function () { cur = null; lightCoverage(null); });
+  }
+
   // One ability = its name + its icon(s): hover either, both light up.
   function unitOn(node, u) {
     function set(on) {
@@ -660,6 +686,7 @@
     renderCovToggle();
   }
   function renderCoverage() {
+    covUnits = [];
     var box = $('coverage');
     box.textContent = '';
     var totalOk = 0, total = 0;
@@ -690,9 +717,11 @@
         total++;
         scTotal++;
         if (r.status === 'ok') { totalOk++; scOk++; }
-        // A shared row keeps all its icons; Missing drops it whole once it is all up.
-        if (!b.row && covShow === 'short' && r.status === 'no' && up[same(b)]) { hidden++; return; }
-        if (!b.row && covShow === 'missing' && r.status === 'ok') { hidden++; return; }
+        // Covered shows only what is up (fully or in part); Missing only what is not fully up.
+        // Filtered per buff, shared rows included: a row shows only the buffs
+        // that match the view, and drops out when none do.
+        if (covShow === 'short' && r.status === 'no') { hidden++; return; }
+        if (covShow === 'missing' && r.status === 'ok') { hidden++; return; }
         // A row (5 Dec 2026, at the user's word): the stat and its mark, then
         // one icon per ability that gives it, each linking to its own Wowhead
         // page. An ability is bright when someone in the roster casts it.
@@ -725,7 +754,8 @@
         var inRoster = rosterSpecs();
         spellsOf(b).forEach(function (x) {
           if (!units[x.n]) {
-            units[x.n] = { name: el('span', 'cov-sn', shortName(x.n)), nodes: [], keys: [] };
+            units[x.n] = { name: el('span', 'cov-sn', shortName(x.n)), nodes: [], keys: [], row: R.li };
+            covUnits.push(units[x.n]);
             units[x.n].nodes.push(units[x.n].name);
             order.push(x.n);
           }
@@ -761,7 +791,6 @@
           status = ok === R.rs.length ? 'ok' : none ? 'no' : 'part';
           text = status === 'ok' ? '\u2713' : ok + '/' + R.rs.length;
         }
-        if (covShow === 'missing' && status === 'ok') { R.li.parentNode.removeChild(R.li); hidden++; return; }
         R.li.className = 'cov cov-' + status;
         R.mark.textContent = text;
         R.stat.title = R.mark.title = R.tips.join('\n\n');
@@ -775,7 +804,7 @@
         catRows[k].setAttribute('data-cat', k);
         sec.appendChild(catRows[k]);
       });      scCount.textContent = scOk + ' / ' + scTotal;
-      sum.title = hidden ? hidden + (covShow === 'missing' ? ' covered, hidden.' : ' hidden: the same stat is already up.') + ' Click Coverage until All to show them.' : '';
+      sum.title = hidden ? hidden + (covShow === 'missing' ? ' covered, hidden.' : ' missing, hidden.') + ' Click Coverage until All to show them.' : '';
       box.appendChild(sec);
     });
     $('cov-total').textContent = totalOk + ' / ' + total;
@@ -971,6 +1000,7 @@
     renderPalette();
     wirePalette();
     wireCovToggle();
+    wireSpecHover($('palette'), '.spec[data-key]', 'data-key');
     wireSaved();
     setIcon($('clear'), 'clear', 'Clear');
     setIcon($('copy'), 'copy', 'Copy a link to this roster');
