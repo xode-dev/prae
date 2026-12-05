@@ -11,7 +11,7 @@ body.page-rost {
   --text: "PT Sans Narrow", "Arial Narrow", sans-serif;
   --mono: "Barlow Condensed", "Arial Narrow", sans-serif;
   --ctl: 32px;
-  --label: 600 11px/16px "Barlow Condensed", "Arial Narrow", sans-serif;
+  --label: 600 13px/18px "Barlow Condensed", "Arial Narrow", sans-serif;
   font-family: var(--text);
   display: block;
   padding: 0 16px;
@@ -58,7 +58,7 @@ body.page-rost::before {
 
 /* ---- Header: title left, raid tabs right ---- */
 .head { justify-content: space-between; flex-wrap: wrap; }
-.head h1 { margin: 0; font: 600 24px/var(--ctl) var(--mono); letter-spacing: 0.04em; color: var(--fg); }
+.head h1 { margin: 0; font: 600 28px/var(--ctl) var(--mono); letter-spacing: 0.04em; color: var(--fg); }
 .raids { display: flex; flex-wrap: wrap; gap: 8px; }
 .raid {
   display: flex;
@@ -71,12 +71,12 @@ body.page-rost::before {
   border-radius: 2px;
   color: var(--muted);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   cursor: pointer;
   overflow: hidden;
 }
 .raid .ico { width: 30px; height: 30px; border-radius: 0; filter: grayscale(0.7); opacity: 0.7; }
-.raid-size { font: 600 12px var(--mono); }
+.raid-size { font: 600 14px var(--mono); }
 .raid:hover { color: var(--fg); }
 .raid.is-on { color: var(--fg); border-color: var(--rost-accent); }
 .raid.is-on .ico { filter: none; opacity: 1; }
@@ -86,7 +86,7 @@ body.page-rost::before {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
   text-align: right;
-  font: 12px var(--mono);
+  font: 15px var(--mono);
   color: var(--muted);
   cursor: help;
 }
@@ -96,7 +96,7 @@ body.page-rost::before {
 /* ---- Three columns ---- */
 .layout {
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr) 300px;
+  grid-template-columns: 268px minmax(0, 1fr) 300px;
   gap: 32px;
   align-items: start;
   margin-top: 16px;
@@ -105,33 +105,21 @@ body.page-rost::before {
 
 /* ---- Specs (left) ---- */
 .spec-head { display: flex; align-items: center; gap: 16px; height: 32px; }
-.sort-toggle { display: flex; gap: 8px; }
-.sort-toggle button {
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  background: none;
-  color: rgba(138, 138, 150, 0.6);
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: pointer;
-}
-.sort-toggle button:hover { color: var(--fg); }
-.sort-toggle button.is-on { color: var(--accent); border-bottom-color: var(--rost-accent); }
-
 .specs { display: grid; gap: 8px; }
 .specs.is-drop { outline: 1px dashed #c0443a; outline-offset: 4px; }
 /* One row per class (or role): label column, then the spec icons. */
-.spec-class { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; }
+.spec-class { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
 .spec-cls {
   order: -1;
-  font: var(--label);
+  font: 600 15px/18px var(--mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--cls, var(--muted));
 }
-.spec-icons { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* Role sort: a grey rule between Tank, Melee, Ranged and Healer. */
+.specs[data-sort="role"] { gap: 12px; }
+.specs[data-sort="role"] .spec-class + .spec-class { padding-top: 12px; border-top: 1px solid var(--line); }
+.spec-icons { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 /* A spec: its icon, and its name to the right in the class colour. */
 .spec {
   display: flex;
@@ -142,7 +130,7 @@ body.page-rost::before {
   border: 0;
   background: none;
   color: var(--cls);
-  font: 13px var(--mono);
+  font: 18px var(--mono);
   white-space: nowrap;
   cursor: grab;
 }
@@ -166,7 +154,7 @@ body.page-rost::before {
   min-width: 11px;
   padding: 0 2px;
   background: rgba(0, 0, 0, 0.78);
-  font: 600 9px/12px var(--mono);
+  font: 600 11px/13px var(--mono);
   color: var(--muted);
 }
 
@@ -188,7 +176,7 @@ body.page-rost::before {
 .tools { justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; height: auto; min-height: 32px; }
 .tools-save { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .tool-group, .save-form { display: flex; align-items: center; gap: 8px; }
-.roles { display: flex; gap: 16px; font: 600 13px var(--mono); color: var(--fg); }
+.roles { display: flex; gap: 16px; font: 600 16px var(--mono); color: var(--fg); }
 .role-fill { color: var(--muted); }
 .btn, .tools select, .save-form input {
   height: var(--ctl);
@@ -197,7 +185,7 @@ body.page-rost::before {
   border-radius: 2px;
   background: transparent;
   color: var(--fg);
-  font: 600 12px var(--mono);
+  font: 600 15px var(--mono);
 }
 .btn { cursor: pointer; }
 .btn:hover { border-color: rgba(216, 212, 196, 0.4); }
@@ -248,7 +236,7 @@ body.page-rost::before {
   border: 0;
   background: transparent;
   color: var(--fg);
-  font: 14px "Newsreader", Georgia, serif;
+  font: 16px "Newsreader", Georgia, serif;
   text-overflow: ellipsis;
 }
 .slot-name::placeholder { color: var(--cls); opacity: 0.9; }
@@ -261,7 +249,7 @@ body.page-rost::before {
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
   cursor: pointer;
   visibility: hidden;
@@ -273,6 +261,21 @@ body.page-rost::before {
 .coverage { min-width: 0; }
 .cov-head { display: flex; align-items: center; justify-content: space-between; height: 32px; }
 #cov-total { color: var(--accent); }
+/* "Coverage" is a button: click cycles Covered / Missing / All; the view's
+   name appears only on hover or focus. */
+.cov-cycle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.cov-cycle:hover, .cov-cycle:focus-visible { color: var(--fg); outline: none; }
+.cov-mode { visibility: hidden; margin-left: 6px; color: var(--accent); }
+.cov-cycle:hover .cov-mode, .cov-cycle:focus-visible .cov-mode { visibility: visible; }
 .cov-scope { margin-top: 12px; }
 .cov-scope:first-child { margin-top: 0; }
 /* Section heading: click to fold. */
@@ -320,7 +323,7 @@ body.page-rost::before {
   margin: 24px 0 0;
   padding-top: 16px;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 15px;
   font-style: italic;
   color: var(--muted);
 }
@@ -335,7 +338,7 @@ body.page-rost::before {
   background: rgba(20, 20, 24, 0.96);
   border: 1px solid var(--line);
   border-left: 2px solid var(--rost-accent);
-  font: 12px var(--mono);
+  font: 15px var(--mono);
   color: var(--fg);
   opacity: 0;
   pointer-events: none;
@@ -346,7 +349,7 @@ body.page-rost::before {
 
 /* ---- Narrow screens ---- */
 @media (max-width: 1150px) {
-  .layout { grid-template-columns: 216px minmax(0, 1fr); }
+  .layout { grid-template-columns: 268px minmax(0, 1fr); }
   .coverage { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--line); }
   #coverage { columns: 2 260px; column-gap: 32px; }
   .cov-scope { break-inside: avoid; }

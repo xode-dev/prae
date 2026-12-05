@@ -161,7 +161,7 @@
   // their class colour either way; nothing is hidden).
   function paletteColumns() {
     if (sortBy === 'role') {
-      return ['tank', 'heal', 'melee', 'ranged'].map(function (r) {
+      return ['tank', 'melee', 'ranged', 'heal'].map(function (r) {
         return { label: ROLE_NAME[r], color: '', specs: ROST.SPECS.filter(function (s) { return s.role === r; }) };
       });
     }
@@ -170,12 +170,14 @@
     });
   }
 
+  // Clicking "Specs" switches the sort (5 Dec 2026, at the user's word);
+  // the sort's name shows only on hover.
+  var SORT_NAME = { 'class': 'Class', role: 'Role' };
   function renderSort() {
-    Array.prototype.forEach.call(document.querySelectorAll('.sort-toggle button'), function (b) {
-      var on = b.getAttribute('data-sort') === sortBy;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    var next = sortBy === 'role' ? 'class' : 'role';
+    $('spec-mode').textContent = '// ' + SORT_NAME[sortBy];
+    $('spec-sort').title = 'Click for ' + SORT_NAME[next];
+    $('spec-sort').setAttribute('aria-label', 'Specs, sorted by ' + SORT_NAME[sortBy] + '. Click for ' + SORT_NAME[next] + '.');
   }
 
   function renderPalette() {
@@ -258,12 +260,10 @@
 
   function wirePalette() {
     var box = $('palette');
-    Array.prototype.forEach.call(document.querySelectorAll('.sort-toggle button'), function (b) {
-      b.addEventListener('click', function () {
-        sortBy = b.getAttribute('data-sort');
-        try { localStorage.setItem(SORT_KEY, sortBy); } catch (e) { /* per-device only */ }
-        renderPalette();
-      });
+    $('spec-sort').addEventListener('click', function () {
+      sortBy = sortBy === 'role' ? 'class' : 'role';
+      try { localStorage.setItem(SORT_KEY, sortBy); } catch (e) { /* per-device only */ }
+      renderPalette();
     });
 
     // Dropping a roster slot back on the strip removes it.
@@ -481,6 +481,35 @@
   var covFolded = {};
   try { covFolded = JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch (e) { covFolded = {}; }
 
+  // Same-effect hiding (5 Dec 2026, at the user's word): by default, once a
+  // buff of an effect (fx) is active in a section, that section's missing
+  // buffs of the same effect are hidden. 'missing' shows only what is not
+  // fully covered (missing or partial). 'all' shows every row.
+  var COV_KEY = 'prae-rost-cov';
+  var covShow = 'short';
+  try { var cs = localStorage.getItem(COV_KEY); if (cs === 'all' || cs === 'missing') covShow = cs; } catch (e) { /* default */ }
+
+  // Clicking "Coverage" cycles the views (5 Dec 2026, at the user's word);
+  // the view's name shows only on hover.
+  var COV_ORDER = ['short', 'missing', 'all'];
+  var COV_NAME = { short: 'Covered', missing: 'Missing', all: 'All' };
+
+  function renderCovToggle() {
+    var next = COV_ORDER[(COV_ORDER.indexOf(covShow) + 1) % COV_ORDER.length];
+    $('cov-mode').textContent = '// ' + COV_NAME[covShow];
+    $('cov-show').title = 'Click for ' + COV_NAME[next];
+    $('cov-show').setAttribute('aria-label', 'Coverage, showing ' + COV_NAME[covShow] + '. Click for ' + COV_NAME[next] + '.');
+  }
+
+  function wireCovToggle() {
+    $('cov-show').addEventListener('click', function () {
+      covShow = COV_ORDER[(COV_ORDER.indexOf(covShow) + 1) % COV_ORDER.length];
+      try { localStorage.setItem(COV_KEY, covShow); } catch (e) { /* per-device only */ }
+      renderCovToggle();
+      renderCoverage();
+    });
+    renderCovToggle();
+  }
   function renderCoverage() {
     var box = $('coverage');
     box.textContent = '';
@@ -501,8 +530,12 @@
       });
       var scOk = 0, scTotal = 0;
       var ul = el('ul', 'cov-list');
-      ROST.BUFFS.filter(function (b) { return b.scope === sc.key; }).forEach(function (b) {
-        var r = coverage(b);
+      var rows = ROST.BUFFS.filter(function (b) { return b.scope === sc.key; })
+        .map(function (b) { return { b: b, r: coverage(b) }; });
+      var activeFx = {}, hidden = 0;
+      rows.forEach(function (x) { if (x.r.status !== 'no' && x.b.fx) activeFx[x.b.fx] = true; });
+      rows.forEach(function (x) {
+        var b = x.b, r = x.r;
         total++;
         scTotal++;
         if (r.status === 'ok') { totalOk++; scOk++; }
@@ -525,9 +558,12 @@
         li.appendChild(t);
         li.appendChild(el('span', 'cov-mark', r.count || (r.status === 'ok' ? '✓' : '–')));
         li.title = r.note ? b.by + '\n' + r.note : b.by;
+        if (covShow === 'short' && r.status === 'no' && activeFx[b.fx]) { hidden++; return; }
+        if (covShow === 'missing' && r.status === 'ok') { hidden++; return; }
         ul.appendChild(li);
       });
       scCount.textContent = scOk + ' / ' + scTotal;
+      sum.title = hidden ? hidden + (covShow === 'missing' ? ' covered, hidden.' : ' hidden: same effect as an active buff.') + ' Choose All to show them.' : '';
       sec.appendChild(ul);
       box.appendChild(sec);
     });
@@ -557,8 +593,8 @@
       box.appendChild(p);
     }
     part('T', 'tank', n.tank, 'tank', 'Tanks');
-    part('H', 'heal', n.heal, 'heal', 'Healers');
     part('D', 'dps', n.dps, 'dps', 'Damage');
+    part('H', 'heal', n.heal, 'heal', 'Healers');
     box.appendChild(el('span', 'role-fill', filled + '/' + state.size));
   }
 
@@ -705,6 +741,7 @@
     renderPalette();
     wirePalette();
     wireTemplates();
+    wireCovToggle();
     wireSaved();
     renderSaved(null);
 

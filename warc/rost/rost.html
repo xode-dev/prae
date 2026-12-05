@@ -25,11 +25,7 @@
     <div class="layout">
     <aside class="spec-bar">
       <div class="spec-head">
-        <span>Specs</span>
-        <span class="sort-toggle" role="group" aria-label="Sort specs by">
-          <button type="button" data-sort="class">Class</button>
-          <button type="button" data-sort="role">Role</button>
-        </span>
+        <button type="button" class="cov-cycle" id="spec-sort">Specs <span class="cov-mode" id="spec-mode"></span></button>
       </div>
       <div class="specs" id="palette" aria-label="Specs: drag to a slot or click to add"></div>
     </aside>
@@ -59,7 +55,10 @@
     </div>
 
     <aside class="coverage" aria-label="Coverage">
-      <div class="cov-head"><span>Coverage</span><span id="cov-total"></span></div>
+      <div class="cov-head">
+        <button type="button" class="cov-cycle" id="cov-show">Coverage <span class="cov-mode" id="cov-mode"></span></button>
+        <span id="cov-total"></span>
+      </div>
       <div id="coverage"></div>
     </aside>
     </div>

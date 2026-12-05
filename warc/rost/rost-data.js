@@ -72,8 +72,8 @@ ROST.SPECS = [
   { key: 'lock-demo',   cls: 'warlock', name: 'Demonology',    role: 'ranged', icon: 'spell_shadow_metamorphosis' },
   { key: 'lock-destro', cls: 'warlock', name: 'Destruction',   role: 'ranged', icon: 'spell_shadow_rainoffire' },
   { key: 'dru-bal',     cls: 'druid',   name: 'Balance',       role: 'ranged', icon: 'spell_nature_starfall', gives: ['scrit'] },
-  { key: 'dru-cat',     cls: 'druid',   name: 'Feral (Cat)',   role: 'melee',  icon: 'ability_druid_catform', gives: ['mcrit'] },
-  { key: 'dru-bear',    cls: 'druid',   name: 'Feral (Bear)',  role: 'tank',   icon: 'ability_racial_bearform', gives: ['mcrit', 'demo'] },
+  { key: 'dru-cat',     cls: 'druid',   name: 'Cat',           role: 'melee',  icon: 'ability_druid_catform', gives: ['mcrit'] },
+  { key: 'dru-bear',    cls: 'druid',   name: 'Bear',          role: 'tank',   icon: 'ability_racial_bearform', gives: ['mcrit', 'demo'] },
   { key: 'dru-resto',   cls: 'druid',   name: 'Restoration',   role: 'heal',   icon: 'spell_nature_healingtouch' }
 ];
 
