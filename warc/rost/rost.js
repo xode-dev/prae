@@ -106,7 +106,7 @@
       var spec = k >= 0 && ROST.SPECS[k] ? ROST.SPECS[k].key : '';
       var name = '';
       try { name = n[i] ? decodeURIComponent(n[i]).slice(0, 24) : ''; } catch (e) { name = ''; }
-      state.slots[i] = { spec: spec, name: spec ? name : '' };
+      state.slots[i] = { spec: spec, name: spec ? formalName(name, false) : '' };
     }
   }
 
@@ -131,7 +131,9 @@
       b.setAttribute('aria-pressed', r.key === state.raid ? 'true' : 'false');
       b.appendChild(icon(r.icon, ''));
       b.appendChild(el('span', 'raid-name', r.name));
-      b.appendChild(el('span', 'raid-size', String(r.size)));
+      // No size number on the tab (5 Dec 2026, at the user's word); the size is
+      // in the title and in the role totals.
+      b.title = r.name + ', ' + r.size + ' players';
       b.addEventListener('click', function () {
         state.raid = r.key;
         state.size = r.size;
@@ -177,7 +179,7 @@
     var next = sortBy === 'role' ? 'class' : 'role';
     $('spec-mode').textContent = '// ' + SORT_NAME[sortBy];
     $('spec-sort').title = 'Click for ' + SORT_NAME[next];
-    $('spec-sort').setAttribute('aria-label', 'Specs, sorted by ' + SORT_NAME[sortBy] + '. Click for ' + SORT_NAME[next] + '.');
+    $('spec-sort').setAttribute('aria-label', 'Specialization, sorted by ' + SORT_NAME[sortBy] + '. Click for ' + SORT_NAME[next] + '.');
   }
 
   function renderPalette() {
@@ -192,20 +194,21 @@
       col.appendChild(row);
       colDef.specs.forEach(function (s) {
         var b = el('button', 'spec');
+        b.setAttribute('data-key', s.key);
         b.style.setProperty('--cls', clsByKey[s.cls].color);
         b.type = 'button';
         b.title = specLabel(s) + ' · ' + ROLE_NAME[s.role];
         b.setAttribute('aria-label', specLabel(s) + ', ' + ROLE_NAME[s.role]);
         b.draggable = true;
-        // Icon, then the spec's name beside it: the spec alone under a class,
-        // spec and class under a role ("Holy" is two classes there).
+        // Icon, then a name beside it: the spec under a class, spec and class
+        // under a role (two specs of one class can share a role).
         var ic = el('span', 'spec-ic');
         ic.appendChild(icon(s.icon, ''));
         ic.appendChild(el('span', 'spec-role role-' + s.role, ROLE[s.role]));
         b.appendChild(ic);
         // Name, and the missing-buff dots under it.
         var txt = el('span', 'spec-text');
-        txt.appendChild(el('span', 'spec-name', sortBy === 'role' ? specLabel(s) : s.name));
+        txt.appendChild(el('span', 'spec-name', sortBy === 'role' ? specLabel(s) : s.name /* Role sort: spec and class, since one role can hold two specs of a class */));
         var dots = el('span', 'spec-dots');
         dots.setAttribute('data-spec', s.key);
         txt.appendChild(dots);
@@ -223,12 +226,10 @@
     renderDots();
   }
 
-  /* A dot on each spec for every kind of effect it would add that the roster
-     is missing (5 Dec 2026), coloured by ROST.EFFECTS; the coverage list
-     marks its missing rows the same way. */
-  var fxByKey = {};
-  ROST.EFFECTS.forEach(function (f) { fxByKey[f.key] = f; });
-
+  /* A dot on each spec, in its class colour, for every category (ROST.CATS)
+     it would add that the roster is missing (5 Dec 2026). */
+  var exByKey = {};
+  (ROST.EXCLUSIVE || []).forEach(function (g) { exByKey[g.key] = g; });
   function specGives(spec) {
     return (ROST.CLASS_GIVES[spec.cls] || []).concat(spec.gives || []);
   }
@@ -244,20 +245,20 @@
       var spec = specByKey[box.getAttribute('data-spec')];
       box.textContent = '';
       if (!spec) return;
-      var byFx = {};
+      var byCat = {}, order = [];
       missing.forEach(function (b) {
-        if (fills(spec, b)) (byFx[b.fx] = byFx[b.fx] || []).push(b.name);
+        if (!fills(spec, b)) return;
+        if (!byCat[b.cat]) { byCat[b.cat] = []; order.push(b.cat); }
+        byCat[b.cat].push(b.stat + ' (' + b.q + ')');
       });
-      ROST.EFFECTS.forEach(function (f) {
-        if (!byFx[f.key]) return;
+      order.forEach(function (cat) {
         var d = el('span', 'dot');
-        d.style.background = f.color;
-        d.title = f.name + ': ' + byFx[f.key].join(', ');
+        d.style.background = clsByKey[spec.cls].color; // class colour (5 Dec 2026, at the user's word)
+        d.title = cat + ': ' + byCat[cat].join(', ');
         box.appendChild(d);
       });
     });
   }
-
   function wirePalette() {
     var box = $('palette');
     $('spec-sort').addEventListener('click', function () {
@@ -329,11 +330,22 @@
       var inp = el('input', 'slot-name');
       inp.type = 'text';
       inp.maxLength = 24;
-      inp.placeholder = specLabel(spec);
+      inp.placeholder = clsByKey[spec.cls].name; // class only (5 Dec 2026); the spec is on the icon
+      inp.title = specLabel(spec);
       inp.value = s.name;
       inp.setAttribute('aria-label', 'Player name, ' + specLabel(spec));
+      // Names are formal as they are typed (5 Dec 2026, at the user's word):
+      // at most two words, one space, each word one capital then lower case.
+      inp.addEventListener('input', function () {
+        var before = inp.value, at = inp.selectionStart;
+        var after = formalName(before, true);
+        if (after === before) return;
+        inp.value = after;
+        var pos = Math.max(0, Math.min(after.length, at - (before.length - after.length)));
+        inp.setSelectionRange(pos, pos);
+      });
       inp.addEventListener('change', function () {
-        state.slots[i].name = inp.value.trim().replace(/~/g, '');
+        state.slots[i].name = formalName(inp.value, false);
         commit();
       });
       d.appendChild(inp);
@@ -399,6 +411,17 @@
     return (ROST.CLASS_GIVES[spec.cls] || []).concat(spec.gives || []);
   }
 
+  // "sAM   dar x" -> "Sam Dar". live: keep one trailing space so a second
+  // word can be started; otherwise trimmed.
+  function formalName(v, live) {
+    v = String(v || '').replace(/~/g, '').replace(/\s+/g, ' ').replace(/^ /, '');
+    var words = v.split(' ');
+    var trail = live && words.length === 2 && words[1] === '';
+    words = words.filter(function (w) { return w; }).slice(0, 2).map(function (w) {
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    });
+    return words.join(' ') + (trail ? ' ' : '');
+  }
   function who(i) {
     var s = state.slots[i];
     return s.name || specLabel(specByKey[s.spec]);
@@ -444,47 +467,138 @@
       : { status: 'no', note: '' };
   }
 
-  // Under a buff, icons instead of names (5 Dec 2026, at the user's word):
-  // the roster's specs that give it, bright, once each with a count; when
-  // the roster has none, every spec that could, dimmed. The spec's name and
-  // what it does for this buff are on hover.
-  function covSpecs(b) {
-    var row = el('span', 'cov-by');
-    var count = {}, order = [];
-    for (var i = 0; i < state.size; i++) {
-      var s = specByKey[state.slots[i].spec];
-      if (!s || !fills(s, b)) continue;
-      if (!count[s.key]) { count[s.key] = 0; order.push(s); }
-      count[s.key]++;
+  // Hovering an ability lights up the specs that cast it in the list on the
+  // left, the rest dimmed (5 Dec 2026, at the user's word). name null = every
+  // spec that gives the buff. When no spec's ability matches the name exactly
+  // (a "Fire, Frost and Nature Resistance Totems" line), every giver lights.
+  // The spec keys that cast one ability of a buff: its caster (a class or a
+  // spec key) among the buff's givers; with no caster given, every giver.
+  function specsFor(b, x) {
+    var givers = ROST.SPECS.filter(function (s) { return fills(s, b); });
+    if (x && x.who) {
+      var own = givers.filter(function (s) { return s.cls === x.who || s.key === x.who; });
+      if (own.length) givers = own;
     }
-    var have = order.length > 0;
-    var list = have ? order : ROST.SPECS.filter(function (s) { return fills(s, b); });
-    list.forEach(function (s) {
-      var c = el('span', 'cov-spec' + (have ? '' : ' is-could'));
-      c.style.setProperty('--cls', clsByKey[s.cls].color);
-      c.appendChild(icon(s.icon, specLabel(s)));
-      var n = count[s.key] || 0;
-      if (n > 1) c.appendChild(el('span', 'cov-spec-n', '×' + n));
-      var help;
-      if (have && b.nth) help = n > 1 ? n + ' in the roster.' : 'In the roster.';
-      else if (have) help = n > 1 ? n + ' in the roster give ' + b.name + '.' : 'In the roster; gives ' + b.name + '.';
-      else help = 'Not in the roster. Add one for ' + b.name + '.';
-      if (b.nth) help += ' Needs ' + b.nth + ' ' + clsByKey[b.cls].name + (b.nth > 1 ? 's' : '') + ' in all.';
-      if (b.group) help += ' Covers only its own group.';
-      c.title = specLabel(s) + '\n' + help;
-      row.appendChild(c);
+    return givers.map(function (s) { return s.key; });
+  }
+  // "Warlock" when every spec of a class casts it, else the specs by name.
+  function whoLabel(x, keys) {
+    if (x.who && clsByKey[x.who]) return clsByKey[x.who].name;
+    var byCls = {}, order = [];
+    keys.forEach(function (k) {
+      var s = specByKey[k];
+      if (!byCls[s.cls]) { byCls[s.cls] = []; order.push(s.cls); }
+      byCls[s.cls].push(s);
     });
-    return row;
+    return order.map(function (c) {
+      var all = ROST.SPECS.filter(function (s) { return s.cls === c; }).length;
+      return byCls[c].length === all ? clsByKey[c].name : byCls[c].map(specLabel).join(', ');
+    }).join(', ');
+  }
+  function rosterSpecs() {
+    var has = {};
+    for (var i = 0; i < state.size; i++) if (state.slots[i].spec) has[state.slots[i].spec] = true;
+    return has;
+  }  function lightSpecs(keys) {
+    var box = $('palette');
+    box.classList.toggle('is-lighting', keys.length > 0);
+    Array.prototype.forEach.call(box.querySelectorAll('.spec'), function (el2) {
+      el2.classList.toggle('is-lit', keys.indexOf(el2.getAttribute('data-key')) >= 0);
+    });
+  }
+  function lightOn(node, keys) {
+    node.addEventListener('mouseenter', function () { lightSpecs(keys); });
+    node.addEventListener('focus', function () { lightSpecs(keys); });
+    node.addEventListener('mouseleave', function () { lightSpecs([]); });
+    node.addEventListener('blur', function () { lightSpecs([]); });
   }
 
-  var FOLD_KEY = 'prae-rost-folded';
-  var covFolded = {};
-  try { covFolded = JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch (e) { covFolded = {}; }
+  // A buff's abilities: [{n, id}], from b.spells or its one spell (q / id).
+  function spellsOf(b) {
+    if (b.spells) return b.spells.map(function (x) { return { n: x[0], id: x[1], icon: x[2], who: x[3] }; });
+    return [{ n: b.q, id: b.id, icon: b.icon, who: null }];
+  }  // Hover text (5 Dec 2026, at the user's word). Covered: the ability that
+  // gives it and who in the roster casts it. Missing: each ability that
+  // would, with the class or spec that has it, and progress (1/2) when part
+  // is there already.
+  // b.by lists "Ability (Who), Ability (Who)"; a part with no "(Who)" names
+  // only who, so the ability is the buff's spell (b.q).
+  function byParts(b) {
+    return b.by.split(/\),\s*/).map(function (p, i, all) {
+      if (i < all.length - 1) p += ')';
+      var m = /^(.*)\s\(([^)]*)\)$/.exec(p);
+      return m ? { ab: m[1], who: m[2] } : { ab: null, who: p };
+    });
+  }
+  function abilityOf(b, spec) {
+    var cls = clsByKey[spec.cls].name, parts = byParts(b);
+    for (var i = 0; i < parts.length; i++) {
+      var w = parts[i].who;
+      if (parts[i].ab && (w.indexOf(cls) >= 0 || w.indexOf(spec.name) >= 0 ||
+          (w.indexOf('Feral') >= 0 && spec.cls === 'druid'))) return parts[i].ab;
+    }
+    return b.q;
+  }
+  // "Ability (a, b)" lines from [{ab, who}], abilities in first-seen order.
+  function abLines(list) {
+    var order = [], by = {};
+    list.forEach(function (x) {
+      if (!by[x.ab]) { by[x.ab] = []; order.push(x.ab); }
+      if (by[x.ab].indexOf(x.who) < 0) by[x.ab].push(x.who);
+    });
+    return order.map(function (ab) { return ab + ' (' + by[ab].join(', ') + ')'; });
+  }
+  function covTip(b, r) {
+    var filled = [], i;
+    for (i = 0; i < state.size; i++) if (state.slots[i].spec) filled.push(i);
+    var givers = filled.filter(function (k) { return fills(specByKey[state.slots[k].spec], b); });
 
-  // Same-effect hiding (5 Dec 2026, at the user's word): by default, once a
-  // buff of an effect (fx) is active in a section, that section's missing
-  // buffs of the same effect are hidden. 'missing' shows only what is not
-  // fully covered (missing or partial). 'all' shows every row.
+    if (r.status === 'ok') {
+      if (b.nth) {
+        var k = givers[b.nth - 1];
+        return abLines([{ ab: abilityOf(b, specByKey[state.slots[k].spec]), who: who(k) }]).join('\n');
+      }
+      var seen = {}, list = [];
+      givers.forEach(function (k) {
+        var nm = who(k);
+        seen[nm] = (seen[nm] || 0) + 1;
+        list.push({ ab: abilityOf(b, specByKey[state.slots[k].spec]), who: nm });
+      });
+      // collapse repeats: "Fury Warrior ×2"
+      list = list.filter(function (x, n) { return list.findIndex(function (y) { return y.ab === x.ab && y.who === x.who; }) === n; })
+        .map(function (x) { return { ab: x.ab, who: seen[x.who] > 1 ? x.who + ' \u00d7' + seen[x.who] : x.who }; });
+      return abLines(list).join('\n');
+    }
+
+    // Missing or partial: every class (or spec) that could give it.
+    var opts = [];
+    ROST.CLASSES.forEach(function (c) {
+      var all = ROST.SPECS.filter(function (s) { return s.cls === c.key; });
+      var give = all.filter(function (s) { return fills(s, b); });
+      if (!give.length) return;
+      if (give.length === all.length) opts.push({ ab: abilityOf(b, give[0]), who: c.name });
+      else give.forEach(function (s) { opts.push({ ab: abilityOf(b, s), who: specLabel(s) }); });
+    });
+    var lines = abLines(opts);
+    if (b.nth) {
+      var have = filled.filter(function (k) { return specByKey[state.slots[k].spec].cls === b.cls; }).length;
+      lines.push(Math.min(have, b.nth) + '/' + b.nth + ' ' + clsByKey[b.cls].name + 's');
+    } else if (b.group && r.count) {
+      lines.push(r.count + ' groups');
+    }
+    return lines.join('\n');
+  }
+  // Every load starts with Debuffs and Utility folded, the buffs open (5 Dec
+  // 2026, at the user's word: "they should begin collapsed" on refresh).
+  // Folding works while on the page and is not kept between loads; the old
+  // saved key is cleared.
+  var covFolded = { debuff: true, utility: true };
+  try { localStorage.removeItem('prae-rost-folded'); } catch (e) { /* nothing saved */ }
+
+  // Views (5 Dec 2026, at the user's word). 'short' (Covered): once a buff is
+  // up, missing buffs with the same category and stat (they do the same
+  // thing) are hidden. 'missing' shows only what is not fully covered.
+  // 'all' shows every row.
   var COV_KEY = 'prae-rost-cov';
   var covShow = 'short';
   try { var cs = localStorage.getItem(COV_KEY); if (cs === 'all' || cs === 'missing') covShow = cs; } catch (e) { /* default */ }
@@ -502,6 +616,15 @@
   }
 
   function wireCovToggle() {
+    // Collapse / expand every section (5 Dec 2026, at the user's word: the
+    // artifacts' stacked arrow pair).
+    function foldAll(shut) {
+      covFolded = {};
+      if (shut) ROST.SCOPES.forEach(function (sc) { covFolded[sc.key] = true; });
+      renderCoverage();
+    }
+    $('cov-fold').addEventListener('click', function () { foldAll(true); });
+    $('cov-open').addEventListener('click', function () { foldAll(false); });
     $('cov-show').addEventListener('click', function () {
       covShow = COV_ORDER[(COV_ORDER.indexOf(covShow) + 1) % COV_ORDER.length];
       try { localStorage.setItem(COV_KEY, covShow); } catch (e) { /* per-device only */ }
@@ -526,45 +649,63 @@
       sec.appendChild(sum);
       sec.addEventListener('toggle', function () {
         if (sec.open) delete covFolded[sc.key]; else covFolded[sc.key] = true;
-        try { localStorage.setItem(FOLD_KEY, JSON.stringify(covFolded)); } catch (e) { /* per-device only */ }
       });
       var scOk = 0, scTotal = 0;
-      var ul = el('ul', 'cov-list');
+      // Rows sit under category headings (5 Dec 2026, at the user's word):
+      // icon, the stat it raises with its spell, who gives it, and its mark.
+      var catRows = {};
       var rows = ROST.BUFFS.filter(function (b) { return b.scope === sc.key; })
         .map(function (b) { return { b: b, r: coverage(b) }; });
-      var activeFx = {}, hidden = 0;
-      rows.forEach(function (x) { if (x.r.status !== 'no' && x.b.fx) activeFx[x.b.fx] = true; });
+      var same = function (b) { return b.cat + '/' + b.stat; };
+      var up = {}, hidden = 0;
+      rows.forEach(function (x) { if (x.r.status !== 'no') up[same(x.b)] = true; });
       rows.forEach(function (x) {
         var b = x.b, r = x.r;
         total++;
         scTotal++;
         if (r.status === 'ok') { totalOk++; scOk++; }
+        if (covShow === 'short' && r.status === 'no' && up[same(b)]) { hidden++; return; }
+        if (covShow === 'missing' && r.status === 'ok') { hidden++; return; }
+        // A row (5 Dec 2026, at the user's word): the stat and its mark, then
+        // one icon per ability that gives it, each linking to its own Wowhead
+        // page. An ability is bright when someone in the roster casts it.
+        // Hovering one names who casts it and lights those specs on the left.
         var li = el('li', 'cov cov-' + r.status);
-        var a = link('', ROST.wowhead(b.q), 'cov-ico');
-        a.title = b.q + ' on Wowhead';
-        a.appendChild(icon(b.icon, b.q));
-        li.appendChild(a);
         var t = el('div', 'cov-text');
         var nm = el('span', 'cov-name');
-        if (r.status !== 'ok' && fxByKey[b.fx]) {
-          var dot = el('span', 'dot');
-          dot.style.background = fxByKey[b.fx].color;
-          dot.title = fxByKey[b.fx].name;
-          nm.appendChild(dot);
-        }
-        nm.appendChild(document.createTextNode(b.name));
+        nm.appendChild(el('span', 'cov-stat', b.stat));
         t.appendChild(nm);
-        t.appendChild(covSpecs(b));
+        var row = el('span', 'cov-by');
+        var inRoster = rosterSpecs();
+        spellsOf(b).forEach(function (x) {
+          var keys = specsFor(b, x);
+          var lit = keys.some(function (k) { return inRoster[k]; });
+          var l = link('', ROST.wowhead(x.n, x.id), 'cov-ab' + (lit ? '' : ' is-could'));
+          l.appendChild(icon(x.icon, x.n));
+          l.title = x.n + ' (' + whoLabel(x, keys) + ')\nClick for Wowhead';
+          lightOn(l, keys);
+          row.appendChild(l);
+        });
+        t.appendChild(row);
         li.appendChild(t);
-        li.appendChild(el('span', 'cov-mark', r.count || (r.status === 'ok' ? '✓' : '–')));
-        li.title = r.note ? b.by + '\n' + r.note : b.by;
-        if (covShow === 'short' && r.status === 'no' && activeFx[b.fx]) { hidden++; return; }
-        if (covShow === 'missing' && r.status === 'ok') { hidden++; return; }
-        ul.appendChild(li);
+        li.appendChild(el('span', 'cov-mark', r.count || (r.status === 'ok' ? '\u2713' : '\u2013')));
+        var tip = covTip(b, r);
+        var exg = b.ex && exByKey[b.ex];
+        if (exg) tip += '\n' + exg.note;
+        li.title = tip;
+        if (!catRows[b.cat]) catRows[b.cat] = el('ul', 'cov-list');
+        catRows[b.cat].appendChild(li);
       });
-      scCount.textContent = scOk + ' / ' + scTotal;
-      sum.title = hidden ? hidden + (covShow === 'missing' ? ' covered, hidden.' : ' hidden: same effect as an active buff.') + ' Choose All to show them.' : '';
-      sec.appendChild(ul);
+      var cats = (ROST.CATS[sc.key] || []).slice();
+      Object.keys(catRows).forEach(function (k) { if (cats.indexOf(k) < 0) cats.push(k); });
+      cats.forEach(function (k) {
+        if (!catRows[k]) return;
+        // Category headings are not shown (5 Dec 2026, at the user's word);
+        // each category is still its own block, in ROST.CATS order.
+        catRows[k].setAttribute('data-cat', k);
+        sec.appendChild(catRows[k]);
+      });      scCount.textContent = scOk + ' / ' + scTotal;
+      sum.title = hidden ? hidden + (covShow === 'missing' ? ' covered, hidden.' : ' hidden: the same stat is already up.') + ' Click Coverage until All to show them.' : '';
       box.appendChild(sec);
     });
     $('cov-total').textContent = totalOk + ' / ' + total;
@@ -598,38 +739,13 @@
     box.appendChild(el('span', 'role-fill', filled + '/' + state.size));
   }
 
-  function renderTemplates() {
-    var sel = $('templates');
-    sel.textContent = '';
-    // The label on the closed list only: hidden from the open list, which
-    // holds the templates and nothing else.
-    var first = el('option', null, 'Template');
-    first.value = '';
-    first.disabled = true;
-    first.hidden = true;
-    first.selected = true;
-    sel.appendChild(first);
-    ROST.TEMPLATES.forEach(function (t, i) {
-      if (t.size !== state.size) return;
-      var o = el('option', null, t.name);
-      o.value = String(i);
-      sel.appendChild(o);
-    });
-  }
-
-  function wireTemplates() {
-    var sel = $('templates');
-    sel.addEventListener('change', function () {
-      var t = ROST.TEMPLATES[parseInt(sel.value, 10)];
-      sel.selectedIndex = 0;
-      if (!t) return;
-      var flat = [];
-      t.groups.forEach(function (g) { flat = flat.concat(g); });
-      for (var i = 0; i < state.size; i++) state.slots[i] = { spec: flat[i] || '', name: '' };
-      picked = -1;
-      commit();
-      toast('Loaded the ' + t.name + ' template.');
-    });
+  // Clear and Copy wait until the roster has someone in it (5 Dec 2026, at
+  // the user's word); greyed out until then.
+  function renderActions() {
+    var any = false;
+    for (var i = 0; i < state.size; i++) if (state.slots[i].spec) { any = true; break; }
+    $('clear').disabled = !any;
+    $('copy').disabled = !any;
   }
 
   /* ---- Saved rosters (this browser only) ---- */
@@ -654,6 +770,8 @@
       sel.appendChild(o);
     });
     sel.value = selected != null ? String(selected) : '';
+    // No saves yet: no list, and the name box fills the row (5 Dec 2026).
+    sel.parentNode.hidden = !list.length;
     disarm();
     $('saved-del').hidden = sel.value === '';
   }
@@ -679,13 +797,32 @@
       }
       renderSaved(r ? idx : null);
     });
+    // Roster names (5 Dec 2026, at the user's word): one capital, then lower
+    // case, formatted as typed; Save stays off until there are 3 characters.
+    var saveName = $('save-name'), saveBtn = $('save-form').querySelector('button[type="submit"]');
+    function rosterName(v) {
+      v = String(v || '').replace(/\s+/g, ' ').replace(/^ /, '');
+      return v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
+    }
+    function saveState() { saveBtn.disabled = saveName.value.trim().length < 3; }
+    saveName.addEventListener('input', function () {
+      var before = saveName.value, at = saveName.selectionStart;
+      var after = rosterName(before);
+      if (after !== before) {
+        saveName.value = after;
+        var pos = Math.max(0, Math.min(after.length, at - (before.length - after.length)));
+        saveName.setSelectionRange(pos, pos);
+      }
+      saveState();
+    });
+    saveState();
     $('save-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var name = $('save-name').value.trim();
-      if (!name) { $('save-name').focus(); return; }
+      var name = rosterName(saveName.value).trim();
+      if (name.length < 3) { saveName.focus(); return; }
       var list = readSaved().filter(function (r) { return r.name !== name; });
       list.unshift({ name: name, q: encode() });
-      if (writeSaved(list)) { toast('Saved “' + name + '” in this browser.'); $('save-name').value = ''; }
+      if (writeSaved(list)) { toast('Saved “' + name + '” in this browser.'); saveName.value = ''; saveState(); }
       else toast('This browser blocked saving. Copy the link instead.');
       renderSaved(0);
     });
@@ -731,7 +868,7 @@
     renderRaids();
     renderGroups();
     renderRoles();
-    renderTemplates();
+    renderActions();
     renderCoverage();
     renderDots();
   }
@@ -740,7 +877,6 @@
     decode(location.search);
     renderPalette();
     wirePalette();
-    wireTemplates();
     wireCovToggle();
     wireSaved();
     renderSaved(null);

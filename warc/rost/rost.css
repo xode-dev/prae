@@ -2,7 +2,12 @@
    One panel, three columns (specs | groups | coverage), one 8px rhythm:
    controls and rows are 32px, gaps are multiples of 8. */
 body.page-rost {
-  --rost-accent: #b0574a;
+  /* No orange (5 Dec 2026, at the user's word): the site's cream accent,
+     soft gold (--rost-accent) for hover; the red (--hover) now marks only an
+     armed Confirm.
+     Class-coloured items keep their own colours. */
+  --rost-accent: #c0a750; /* soft gold, from the Warcraft project's pages (5 Dec 2026) */
+  --hover: #783018; /* the site red #642814, 20% brighter */
   --line: rgba(216, 212, 196, 0.12);
   /* Type (5 Dec 2026, at the user's word: the tall, narrow faces of the
      modded Warcraft UI). Text: PT Sans Narrow, Skin's general face.
@@ -35,7 +40,7 @@ body.page-rost::before {
   color: var(--muted);
   text-decoration: none;
 }
-.rost-back:hover, .rost-back:focus-visible { color: var(--accent); outline: none; }
+.rost-back:hover, .rost-back:focus-visible { color: var(--rost-accent); outline: none; }
 
 .rost {
   max-width: 1320px;
@@ -59,7 +64,8 @@ body.page-rost::before {
 /* ---- Header: title left, raid tabs right ---- */
 .head { justify-content: space-between; flex-wrap: wrap; }
 .head h1 { margin: 0; font: 600 28px/var(--ctl) var(--mono); letter-spacing: 0.04em; color: var(--fg); }
-.raids { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Raid tabs all one width, the widest one's (5 Dec 2026). */
+.raids { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .raid {
   display: flex;
   align-items: center;
@@ -76,11 +82,9 @@ body.page-rost::before {
   overflow: hidden;
 }
 .raid .ico { width: 30px; height: 30px; border-radius: 0; filter: grayscale(0.7); opacity: 0.7; }
-.raid-size { font: 600 14px var(--mono); }
-.raid:hover { color: var(--fg); }
+.raid:hover { color: var(--rost-accent); }
 .raid.is-on { color: var(--fg); border-color: var(--rost-accent); }
 .raid.is-on .ico { filter: none; opacity: 1; }
-.raid.is-on .raid-size { color: var(--rost-accent); }
 .raid-line {
   margin: 8px 0 0;
   padding-bottom: 16px;
@@ -91,7 +95,7 @@ body.page-rost::before {
   cursor: help;
 }
 .raid-line .wh { margin-left: 16px; color: var(--rost-accent); text-decoration: none; }
-.raid-line .wh:hover { color: var(--fg); }
+.raid-line .wh:hover { color: var(--accent); }
 
 /* ---- Three columns ---- */
 .layout {
@@ -106,7 +110,7 @@ body.page-rost::before {
 /* ---- Specs (left) ---- */
 .spec-head { display: flex; align-items: center; gap: 16px; height: 32px; }
 .specs { display: grid; gap: 8px; }
-.specs.is-drop { outline: 1px dashed #c0443a; outline-offset: 4px; }
+.specs.is-drop { outline: 1px dashed var(--rost-accent); outline-offset: 4px; }
 /* One row per class (or role): label column, then the spec icons. */
 .spec-class { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
 .spec-cls {
@@ -164,7 +168,6 @@ body.page-rost::before {
 .spec-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .spec-dots { display: flex; gap: 3px; align-items: center; }
 .spec-dots:empty { display: none; }
-.cov-name .dot { margin-right: 6px; vertical-align: 1px; }
 
 /* Role colours: spec badges, slot letters, role counts. */
 .role-tank { color: #8fb3d9 !important; }
@@ -176,6 +179,7 @@ body.page-rost::before {
 .tools { justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; height: auto; min-height: 32px; }
 .tools-save { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .tool-group, .save-form { display: flex; align-items: center; gap: 8px; }
+.tool-group[hidden] { display: none; }
 .roles { display: flex; gap: 16px; font: 600 16px var(--mono); color: var(--fg); }
 .role-fill { color: var(--muted); }
 .btn, .tools select, .save-form input {
@@ -188,12 +192,26 @@ body.page-rost::before {
   font: 600 15px var(--mono);
 }
 .btn { cursor: pointer; }
-.btn:hover { border-color: rgba(216, 212, 196, 0.4); }
-.btn-main { background: var(--rost-accent); border-color: var(--rost-accent); color: #fff; }
-.btn.is-armed { border-color: #c0443a; color: #ff8a7a; }
+
+.btn:disabled { opacity: 0.35; cursor: default; }
+/* Clear, Copy and Save look alike (5 Dec 2026, at the user's word): the gold,
+   faded the same way while unavailable. */
+/* Buttons sit in a desaturated gold and come to full gold on hover (5 Dec
+   2026, at the user's word); unavailable ones also fade. Confirm stays red. */
+.btn { border-color: color-mix(in srgb, var(--rost-accent) 60%, transparent); color: var(--rost-accent); filter: saturate(0); transition: filter 0.15s, color 0.15s; }
+.btn:hover:not(:disabled), .btn:focus-visible:not(:disabled) { filter: none; border-color: var(--rost-accent); outline: none; }
+/* The name box fades like Save until hovered or in use. */
+.save-form input { opacity: 0.35; filter: saturate(0); transition: opacity 0.15s; }
+.save-form input:hover, .save-form input:focus { opacity: 1; filter: none; border-color: color-mix(in srgb, var(--rost-accent) 60%, transparent); }
+.btn.is-armed { filter: none; border-color: var(--hover); color: #fff; background: rgba(120, 48, 24, 0.35); }
+.btn.is-armed:hover, .btn.is-armed:focus-visible { filter: none; border-color: var(--hover); color: var(--accent); }
+/* One size for Clear / Confirm / Copy / Save / Delete (5 Dec 2026). */
+.btn { width: 76px; padding: 0; text-align: center; flex: none; }
 .tools select { padding-right: 4px; cursor: pointer; }
 .tools select option { background: #18181c; color: var(--fg); }
-.save-form input { width: 160px; font-weight: 400; }
+/* Name and Save fill the row (5 Dec 2026). */
+.tools-save .save-form { flex: 1; }
+.save-form input { flex: 1; min-width: 0; width: auto; font-weight: 400; }
 .save-form input::placeholder { color: var(--muted); }
 
 /* ---- Groups (middle): blocks of ten (two groups, one above the other),
@@ -225,7 +243,7 @@ body.page-rost::before {
   box-shadow: inset 2px 0 0 var(--cls);
   cursor: grab;
 }
-.slot.is-over { border-color: var(--accent); background: rgba(216, 212, 196, 0.08); }
+.slot.is-over { border-color: var(--rost-accent); background: rgba(216, 212, 196, 0.08); }
 .slot.is-picked { border-color: var(--rost-accent); }
 .slot .ico { width: 28px; height: 28px; margin-left: 2px; flex: none; cursor: pointer; }
 .slot-name {
@@ -240,6 +258,8 @@ body.page-rost::before {
   text-overflow: ellipsis;
 }
 .slot-name::placeholder { color: var(--cls); opacity: 0.9; }
+/* A written name is bold. */
+.slot-name:not(:placeholder-shown) { font-weight: 700; color: var(--cls); }
 .slot-name:focus { outline: none; box-shadow: 0 1px 0 var(--line); }
 .slot-role { flex: none; display: block; width: 14px; height: 14px; }
 .slot-x {
@@ -255,12 +275,24 @@ body.page-rost::before {
   visibility: hidden;
 }
 .slot:hover .slot-x, .slot-x:focus-visible { visibility: visible; }
-.slot-x:hover { color: #ff8a7a; }
+.slot-x:hover { color: var(--rost-accent); }
 
 /* ---- Coverage (right): list form ---- */
 .coverage { min-width: 0; }
 .cov-head { display: flex; align-items: center; justify-content: space-between; height: 32px; }
-#cov-total { color: var(--accent); }
+#cov-total { color: var(--rost-accent); }
+/* Collapse / expand all: the artifacts' stacked arrow pair. */
+.cov-right { display: flex; align-items: center; gap: 10px; }
+.idxctl { display: flex; gap: 6px; flex: none; }
+.idxctl button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 9px/16px var(--mono);
+  cursor: pointer;
+}
+.idxctl button:hover, .idxctl button:focus-visible { color: var(--rost-accent); outline: none; }
 /* "Coverage" is a button: click cycles Covered / Missing / All; the view's
    name appears only on hover or focus. */
 .cov-cycle {
@@ -273,8 +305,8 @@ body.page-rost::before {
   color: inherit;
   cursor: pointer;
 }
-.cov-cycle:hover, .cov-cycle:focus-visible { color: var(--fg); outline: none; }
-.cov-mode { visibility: hidden; margin-left: 6px; color: var(--accent); }
+.cov-cycle:hover, .cov-cycle:focus-visible { color: var(--rost-accent); outline: none; }
+.cov-mode { visibility: hidden; margin-left: 6px; color: var(--accent); } /* cream: easier on the eyes */
 .cov-cycle:hover .cov-mode, .cov-cycle:focus-visible .cov-mode { visibility: visible; }
 .cov-scope { margin-top: 12px; }
 .cov-scope:first-child { margin-top: 0; }
@@ -294,40 +326,58 @@ body.page-rost::before {
 .cov-sum::-webkit-details-marker { display: none; }
 .cov-sum::before { content: "\25BE"; display: inline-block; width: 10px; transition: transform 0.15s; }
 .cov-scope:not([open]) .cov-sum::before { transform: rotate(-90deg); }
-.cov-sum:hover { color: var(--fg); }
+.cov-sum:hover { color: var(--rost-accent); }
 .cov-sum:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 .cov-sum-n { margin-left: auto; letter-spacing: 0.04em; }
-.cov-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
-.cov { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px; border-radius: 2px; }
-.cov-ico { flex: none; }
-.cov .ico { width: 24px; height: 24px; }
+/* Category heading (Health, Resistance, ...) with its rows below, edged by
+   a grey bar. */
+.cov-cat {
+  margin: 8px 0 2px;
+  padding-left: 8px;
+  font: var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cov-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  border-left: 2px solid rgba(138, 138, 150, 0.45);
+}
+/* Headings hidden: a gap between categories keeps them apart. */
+.cov-list { margin-top: 6px; }
+.cov-cat { display: none; }
+/* A row: icon, the stat and its spell, who gives it, the mark. */
+.cov { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px; border-radius: 2px; cursor: help; }
 .cov-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; line-height: 18px; }
-.cov-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Who gives it: spec icons, bright from the roster, dim when none could yet. */
-.cov-by { display: flex; flex-wrap: wrap; gap: 3px; }
-.cov-spec { position: relative; display: block; flex: none; }
-.cov-spec .ico { width: 16px; height: 16px; box-shadow: 0 1px 0 var(--cls); }
-.cov .cov-spec:not(.is-could) .ico { filter: none; opacity: 1; }
-.cov-spec.is-could .ico { filter: grayscale(0.6); opacity: 0.45; box-shadow: none; }
-.cov-spec.is-could:hover .ico { filter: none; opacity: 1; }
-.cov-spec-n { position: absolute; right: -2px; bottom: -3px; padding: 0 1px; background: rgba(0, 0, 0, 0.8); font: 600 8px/10px var(--mono); color: var(--fg); }
+.cov-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; font-size: 14px; }
+.cov-stat { flex: none; }
+/* Abilities: one icon each, linking to Wowhead; bright when the roster casts
+   it, dimmed when nobody does yet. */
+.cov-by { display: flex; flex-wrap: wrap; gap: 4px; }
+.cov-ab { display: block; flex: none; line-height: 0; }
+.cov-ab .ico { width: 22px; height: 22px; }
+.cov .cov-ab:not(.is-could) .ico { filter: none; opacity: 1; }
+.cov-ab.is-could .ico { filter: grayscale(0.7); opacity: 0.45; }
+.cov-ab:hover .ico, .cov-ab:focus-visible .ico { filter: none; opacity: 1; outline: 1px solid var(--rost-accent); outline-offset: 1px; }
+.cov-ab:focus-visible { outline: none; }
+/* Specs lit by a hovered ability; the rest of the list dims. */
+.specs.is-lighting .spec { opacity: 0.3; transition: opacity 0.12s; }
+.specs.is-lighting .spec.is-lit { opacity: 1; }
+.specs.is-lighting .spec.is-lit .ico { outline: 1px solid var(--cls); outline-offset: 1px; }
 .cov-mark { flex: none; min-width: 24px; text-align: right; font: 600 11px var(--mono); }
 .cov-ok .cov-mark { color: #8fd99e; }
 .cov-part { background: rgba(217, 179, 95, 0.07); }
 .cov-part .cov-mark { color: #d9b35f; }
-.cov-no .ico { filter: grayscale(1); opacity: 0.4; }
 .cov-no .cov-name { color: var(--muted); }
 .cov-no .cov-mark { color: rgba(138, 138, 150, 0.6); }
 
-.rost-foot {
-  margin: 24px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
-  font-style: italic;
-  color: var(--muted);
-}
-.rost-foot a { color: var(--accent); }
+/* Footer: just the rule, at half the old spacing (5 Dec 2026). */
+.rost-foot { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
 
 .toast {
   position: fixed;
@@ -351,8 +401,6 @@ body.page-rost::before {
 @media (max-width: 1150px) {
   .layout { grid-template-columns: 268px minmax(0, 1fr); }
   .coverage { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--line); }
-  #coverage { columns: 2 260px; column-gap: 32px; }
-  .cov-scope { break-inside: avoid; }
 }
 @media (max-width: 760px) {
   .rost { padding: 16px; }
@@ -360,4 +408,5 @@ body.page-rost::before {
   .groups { grid-template-columns: minmax(0, 1fr); }
   .group-block:nth-child(n+2) { padding-top: 16px; border-top: 1px solid var(--line); }
   .raid-line { text-align: left; }
+  .raids { grid-auto-flow: row; grid-template-columns: 1fr; width: 100%; }
 }

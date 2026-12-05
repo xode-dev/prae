@@ -25,18 +25,17 @@
     <div class="layout">
     <aside class="spec-bar">
       <div class="spec-head">
-        <button type="button" class="cov-cycle" id="spec-sort">Specs <span class="cov-mode" id="spec-mode"></span></button>
+        <button type="button" class="cov-cycle" id="spec-sort">Specialization <span class="cov-mode" id="spec-mode"></span></button>
       </div>
-      <div class="specs" id="palette" aria-label="Specs: drag to a slot or click to add"></div>
+      <div class="specs" id="palette" aria-label="Specializations: drag to a slot or click to add"></div>
     </aside>
 
     <div class="main">
     <div class="row tools">
       <span class="roles" id="roles"></span>
       <span class="tool-group">
-        <select id="templates" aria-label="Load a template"></select>
         <button type="button" class="btn" id="clear">Clear</button>
-        <button type="button" class="btn btn-main" id="copy">Copy link</button>
+        <button type="button" class="btn btn-main" id="copy" title="Copy a link to this roster">Copy</button>
       </span>
     </div>
 
@@ -49,7 +48,7 @@
       </span>
       <form class="save-form" id="save-form">
         <input type="text" id="save-name" maxlength="40" placeholder="Name" aria-label="Roster name" />
-        <button type="submit" class="btn">Save</button>
+        <button type="submit" class="btn" disabled>Save</button>
       </form>
     </div>
     </div>
@@ -57,13 +56,13 @@
     <aside class="coverage" aria-label="Coverage">
       <div class="cov-head">
         <button type="button" class="cov-cycle" id="cov-show">Coverage <span class="cov-mode" id="cov-mode"></span></button>
-        <span id="cov-total"></span>
+        <span class="cov-right"><span id="cov-total"></span><span class="idxctl"><button type="button" id="cov-fold" title="Collapse all" aria-label="Collapse all coverage sections">&#9650;</button><button type="button" id="cov-open" title="Expand all" aria-label="Expand all coverage sections">&#9660;</button></span></span>
       </div>
       <div id="coverage"></div>
     </aside>
     </div>
 
-    <p class="rost-foot">Pre-launch data from the Forever beta; raids open 9 December. <a href="https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations" target="_blank" rel="noopener">Wowhead</a></p>
+    <div class="rost-foot" aria-hidden="true"></div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

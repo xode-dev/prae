@@ -8,7 +8,12 @@
 
 var ROST = {};
 
-ROST.wowhead = function (q) {
+/* A buff links to its Forever spell page when it has an id (5 Dec 2026, at
+   the user's word; ids checked against Wowhead's Forever tooltip data),
+   else to a Forever search. Salvation, Curse of the Elements, Curse of Shadow
+   and Dark Inspiration had no Forever spell entry on 5 Dec, so they search. */
+ROST.wowhead = function (q, id) {
+  if (id) return 'https://www.wowhead.com/forever/spell=' + id;
   return 'https://www.wowhead.com/forever/search?q=' + encodeURIComponent(q);
 };
 ROST.hub = 'https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations';
@@ -32,16 +37,19 @@ ROST.RAIDS = [
     bosses: ['Onyxia'] }
 ];
 
+/* Class colours (5 Dec 2026, at the user's word): the user's own set from the
+   Warcraft addons (Console\ConsoleLib.lua PALETTE, CUSTOM_CLASS_COLORS),
+   pulled back from Blizzard's so they sit beside greys without shouting. */
 ROST.CLASSES = [
-  { key: 'warrior', name: 'Warrior', color: '#C69B6D' },
-  { key: 'paladin', name: 'Paladin', color: '#F48CBA' },
-  { key: 'hunter',  name: 'Hunter',  color: '#AAD372' },
-  { key: 'rogue',   name: 'Rogue',   color: '#FFF468' },
-  { key: 'priest',  name: 'Priest',  color: '#FFFFFF' },
-  { key: 'shaman',  name: 'Shaman',  color: '#0070DD' },
-  { key: 'mage',    name: 'Mage',    color: '#3FC7EB' },
-  { key: 'warlock', name: 'Warlock', color: '#8788EE' },
-  { key: 'druid',   name: 'Druid',   color: '#FF7C0A' }
+  { key: 'warrior', name: 'Warrior', color: '#a07850' },
+  { key: 'paladin', name: 'Paladin', color: '#c878a0' },
+  { key: 'hunter',  name: 'Hunter',  color: '#8ca064' },
+  { key: 'rogue',   name: 'Rogue',   color: '#c8c850' },
+  { key: 'priest',  name: 'Priest',  color: '#c8c8c8' },
+  { key: 'shaman',  name: 'Shaman',  color: '#2878b4' },
+  { key: 'mage',    name: 'Mage',    color: '#28b4dc' },
+  { key: 'warlock', name: 'Warlock', color: '#6464b4' },
+  { key: 'druid',   name: 'Druid',   color: '#dc8c14' }
 ];
 
 /* role: tank | heal | melee | ranged. gives: buff keys this spec adds on top
@@ -96,71 +104,83 @@ ROST.CLASS_GIVES = {
    group: covers only the caster's own group of five, counted per group.
    nth: needs that many of the class, because each one casts only one
    (Greater Blessings, curses). */
+/* spells (5 Dec 2026): every ability that gives a buff, as [name, Forever spell
+   id, icon, who casts it: a class key or a spec key], checked against Wowhead's
+   Forever tooltip data. Without it, the buff's one spell is q / id / icon,
+   cast by every spec that gives it. */
 ROST.BUFFS = [
-  { key: 'ap',      scope: 'combat', fx: 'attack',  name: 'Attack Power',        by: 'Battle Shout (Warrior), Trueshot Aura (Marksmanship)', icon: 'ability_warrior_battleshout', q: 'Battle Shout' },
-  { key: 'mcrit',   scope: 'combat', fx: 'attack',  name: 'Melee and ranged crit', by: 'Leader of the Pack (Feral)', icon: 'spell_nature_unyeildingstamina', q: 'Leader of the Pack' },
-  { key: 'scrit',   scope: 'combat', fx: 'spell',  name: 'Spell crit',          by: 'Moonkin Aura (Balance)', icon: 'spell_nature_moonglow', q: 'Moonkin Aura' },
-  { key: 'strag',   scope: 'combat', fx: 'stats',  name: 'Strength and Agility', by: 'Strength of Earth, Grace of Air (Shaman)', icon: 'spell_nature_earthbindtotem', q: 'Strength of Earth Totem' },
-  { key: 'wf',      scope: 'combat', fx: 'attack',  name: 'Weapon totem',        by: 'Windfury or Flametongue (Shaman)', icon: 'spell_nature_windfury', q: 'Windfury Totem' },
-  { key: 'resist',  scope: 'combat', fx: 'survival',  name: 'Resistance totems',   by: 'Fire, Frost, Nature Resistance (Shaman)', icon: 'spell_nature_stoneskintotem', q: 'Resistance Totem' },
-  { key: 'stam',    scope: 'party', fx: 'survival',   name: 'Stamina',             by: 'Power Word: Fortitude (Priest)', icon: 'spell_holy_wordfortitude', q: 'Power Word: Fortitude' },
-  { key: 'spirit',  scope: 'party', fx: 'mana',   name: 'Spirit',              by: 'Divine Spirit (Priest)', icon: 'spell_holy_divinespirit', q: 'Divine Spirit' },
-  { key: 'shprot',  scope: 'party', fx: 'survival',   name: 'Shadow Protection',   by: 'Priest', icon: 'spell_shadow_antishadow', q: 'Shadow Protection' },
-  { key: 'motw',    scope: 'party', fx: 'stats',   name: 'Mark of the Wild',    by: 'Druid', icon: 'spell_nature_regeneration', q: 'Mark of the Wild' },
-  { key: 'int',     scope: 'party', fx: 'mana',   name: 'Intellect',           by: 'Arcane Intellect (Mage)', icon: 'spell_holy_magicalsentry', q: 'Arcane Intellect' },
-  { key: 'kings',   scope: 'party', fx: 'stats',   name: 'Blessing of Kings',   by: 'First Paladin', icon: 'spell_magic_greaterblessingofkings', q: 'Blessing of Kings', nth: 1, cls: 'paladin' },
-  { key: 'wisdom',  scope: 'party', fx: 'mana',   name: 'Blessing of Wisdom',  by: 'Second Paladin', icon: 'spell_holy_sealofwisdom', q: 'Blessing of Wisdom', nth: 2, cls: 'paladin' },
-  { key: 'might',   scope: 'party', fx: 'attack',   name: 'Blessing of Might',   by: 'Third Paladin', icon: 'spell_holy_fistofjustice', q: 'Blessing of Might', nth: 3, cls: 'paladin' },
-  { key: 'salv',    scope: 'party', fx: 'survival',   name: 'Salvation',           by: 'Paladin, held beside a Blessing', icon: 'spell_holy_sealofsalvation', q: 'Blessing of Salvation' },
+  { key: 'ap',      scope: 'combat', cat: 'Melee', stat: 'Melee', name: 'Attack Power',        by: 'Battle Shout (Warrior), Trueshot Aura (Marksmanship)', icon: 'ability_warrior_battleshout', id: 6673, spells: [['Battle Shout', 6673, 'ability_warrior_battleshout', 'warrior'], ['Trueshot Aura', 19506, 'ability_trueshot', 'hun-mm']], q: 'Battle Shout' },
+  { key: 'mcrit',   scope: 'combat', cat: 'Melee', stat: 'Critical', name: 'Melee and ranged crit', by: 'Leader of the Pack (Feral)', icon: 'spell_nature_unyeildingstamina', id: 17007, q: 'Leader of the Pack' },
+  { key: 'scrit',   scope: 'combat', cat: 'Magic', stat: 'Critical', name: 'Spell crit',          by: 'Moonkin Aura (Balance)', icon: 'spell_nature_moonglow', id: 24907, q: 'Moonkin Aura' },
+  { key: 'strag',   ex: 'totem', scope: 'combat', cat: 'Melee', stat: 'Strength', name: 'Strength and Agility', by: 'Strength of Earth and Grace of Air Totems (Shaman)', icon: 'spell_nature_earthbindtotem', id: 8075, spells: [['Strength of Earth Totem', 8075, 'spell_nature_earthbindtotem', 'shaman'], ['Grace of Air Totem', 8835, 'spell_nature_invisibilitytotem', 'shaman']], q: 'Strength of Earth Totem' },
+  { key: 'wf',      ex: 'totem', scope: 'combat', cat: 'Melee', stat: 'Weapon', name: 'Weapon totem',        by: 'Windfury or Flametongue Totem (Shaman)', icon: 'spell_nature_windfury', id: 8512, spells: [['Windfury Totem', 8512, 'spell_nature_windfury', 'shaman'], ['Flametongue Totem', 8227, 'spell_nature_guardianward', 'shaman']], q: 'Windfury Totem' },
+  { key: 'resist',  ex: 'totem', scope: 'combat', cat: 'Resistance', stat: 'Elements', name: 'Resistance totems',   by: 'Fire, Frost and Nature Resistance Totems (Shaman)', icon: 'spell_nature_stoneskintotem', id: 8184, spells: [['Fire Resistance Totem', 8184, 'spell_fireresistancetotem_01', 'shaman'], ['Frost Resistance Totem', 8181, 'spell_frostresistancetotem_01', 'shaman'], ['Nature Resistance Totem', 10595, 'spell_nature_natureresistancetotem', 'shaman']], q: 'Resistance Totem' },
+  { key: 'stam',    scope: 'party', cat: 'Resistance', stat: 'Stamina', name: 'Stamina',             by: 'Power Word: Fortitude (Priest)', icon: 'spell_holy_wordfortitude', id: 1243, q: 'Power Word: Fortitude' },
+  { key: 'spirit',  scope: 'party', cat: 'Mana', stat: 'Spirit', name: 'Spirit',              by: 'Divine Spirit (Priest)', icon: 'spell_holy_divinespirit', id: 14752, q: 'Divine Spirit' },
+  { key: 'shprot',  scope: 'party', cat: 'Resistance', stat: 'Magic', name: 'Shadow Protection',   by: 'Priest', icon: 'spell_shadow_antishadow', id: 976, q: 'Shadow Protection' },
+  { key: 'motw',    scope: 'party', cat: 'Resistance', stat: 'Armor', name: 'Mark of the Wild',    by: 'Druid', icon: 'spell_nature_regeneration', id: 1126, q: 'Mark of the Wild' },
+  { key: 'int',     scope: 'party', cat: 'Magic', stat: 'Critical', name: 'Intellect',           by: 'Arcane Intellect (Mage)', icon: 'spell_holy_magicalsentry', id: 1459, q: 'Arcane Intellect' },
+  { key: 'kings',   ex: 'blessing', scope: 'party', cat: 'General', stat: 'General', name: 'Blessing of Kings',   by: 'First Paladin', icon: 'spell_magic_greaterblessingofkings', id: 20217, q: 'Blessing of Kings', nth: 1, cls: 'paladin' },
+  { key: 'wisdom',  ex: 'blessing', scope: 'party', cat: 'Mana', stat: 'Regeneration', name: 'Blessing of Wisdom',  by: 'Second Paladin', icon: 'spell_holy_sealofwisdom', id: 19742, q: 'Blessing of Wisdom', nth: 2, cls: 'paladin' },
+  { key: 'might',   ex: 'blessing', scope: 'party', cat: 'Melee', stat: 'Melee', name: 'Blessing of Might',   by: 'Third Paladin', icon: 'spell_holy_fistofjustice', id: 19740, q: 'Blessing of Might', nth: 3, cls: 'paladin' },
+  { key: 'salv',    ex: 'blessing', scope: 'utility', cat: 'Threat', stat: 'Threat', name: 'Salvation',           by: 'Paladin, held beside a Blessing', icon: 'spell_holy_sealofsalvation', q: 'Blessing of Salvation' },
 
-  { key: 'aura',    scope: 'combat', fx: 'survival', group: true, name: 'Paladin aura',        by: 'Paladin in the group', icon: 'spell_holy_devotionaura', q: 'Devotion Aura' },
-  { key: 'spring',  scope: 'combat', fx: 'mana', group: true, name: 'Mana Spring',         by: 'Shaman in the group', icon: 'spell_nature_manaregentotem', q: 'Mana Spring Totem' },
-  { key: 'manatide', scope: 'combat', fx: 'mana', group: true, name: 'Mana Tide',          by: 'Restoration Shaman in the group', icon: 'spell_frost_summonwaterelemental', q: 'Mana Tide Totem' },
-  { key: 'aspect',  scope: 'combat', fx: 'attack', group: true, name: 'Hunter Aspect',       by: 'Aspect of the Wild (Hunter in the group)', icon: 'spell_nature_protectionformnature', q: 'Aspect of the Wild' },
-  { key: 'darkinsp', scope: 'combat', fx: 'spell', group: true, name: 'Dark Inspiration',   by: 'Shadow Priest in the group', icon: 'spell_shadow_twilight', q: 'Dark Inspiration' },
+  { key: 'aura',    scope: 'combat', cat: 'Resistance', stat: 'Armor', group: true, name: 'Paladin aura',        by: 'Paladin in the group', icon: 'spell_holy_devotionaura', id: 465, q: 'Devotion Aura' },
+  { key: 'spring',  ex: 'totem', scope: 'combat', cat: 'Mana', stat: 'Regeneration', group: true, name: 'Mana Spring',         by: 'Shaman in the group', icon: 'spell_nature_manaregentotem', id: 5675, q: 'Mana Spring Totem' },
+  { key: 'manatide', ex: 'totem', scope: 'combat', cat: 'Mana', stat: 'Restore', group: true, name: 'Mana Tide',          by: 'Restoration Shaman in the group', icon: 'spell_frost_summonwaterelemental', id: 16190, q: 'Mana Tide Totem' },
+  { key: 'aspect',  scope: 'combat', cat: 'Resistance', stat: 'Nature', group: true, name: 'Hunter Aspect',       by: 'Aspect of the Wild (Hunter in the group)', icon: 'spell_nature_protectionformnature', id: 20043, q: 'Aspect of the Wild' },
+  { key: 'darkinsp', scope: 'combat', cat: 'Magic', stat: 'Inspiration', group: true, name: 'Dark Inspiration',   by: 'Shadow Priest in the group', icon: 'spell_shadow_twilight', q: 'Dark Inspiration' },
 
-  { key: 'armor',   scope: 'debuff', fx: 'vuln', name: 'Armor reduction',    by: 'Sunder Armor (Warrior), Expose Armor (Rogue)', icon: 'ability_warrior_sunder', q: 'Sunder Armor' },
-  { key: 'ff',      scope: 'debuff', fx: 'vuln', name: 'Faerie Fire',        by: 'Druid', icon: 'spell_nature_faeriefire', q: 'Faerie Fire' },
-  { key: 'elements', scope: 'debuff', fx: 'vuln', name: 'Curse of the Elements', by: 'First Warlock', icon: 'spell_shadow_chilltouch', q: 'Curse of the Elements', nth: 1, cls: 'warlock' },
-  { key: 'reck',    scope: 'debuff', fx: 'vuln', name: 'Curse of Recklessness', by: 'Second Warlock', icon: 'spell_shadow_unholystrength', q: 'Curse of Recklessness', nth: 2, cls: 'warlock' },
-  { key: 'cos',     scope: 'debuff', fx: 'vuln', name: 'Curse of Shadow',    by: 'Third Warlock', icon: 'spell_shadow_curseofachimonde', q: 'Curse of Shadow', nth: 3, cls: 'warlock' },
-  { key: 'weaving', scope: 'debuff', fx: 'vuln', name: 'Shadow Weaving',     by: 'Shadow Priest', icon: 'spell_shadow_blackplague', q: 'Shadow Weaving' },
-  { key: 'scorch',  scope: 'debuff', fx: 'vuln', name: 'Fire Vulnerability', by: 'Improved Scorch (Fire Mage)', icon: 'spell_fire_soulburn', q: 'Improved Scorch' },
-  { key: 'chill',   scope: 'debuff', fx: 'vuln', name: "Winter's Chill",     by: 'Frost Mage', icon: 'spell_frost_chillingblast', q: "Winter's Chill" },
-  { key: 'demo',    scope: 'debuff', fx: 'survival', name: 'Attack Power reduction', by: 'Demoralizing Shout (Warrior), Demoralizing Roar (Bear)', icon: 'ability_warrior_warcry', q: 'Demoralizing Shout' },
-  { key: 'tclap',   scope: 'debuff', fx: 'survival', name: 'Thunder Clap',       by: 'Warrior', icon: 'ability_warrior_punishingblow', q: 'Thunder Clap' },
-  { key: 'mark',    scope: 'debuff', fx: 'vuln', name: "Hunter's Mark",      by: 'Hunter', icon: 'ability_hunter_snipershot', q: "Hunter's Mark" },
-  { key: 'scorpid', scope: 'debuff', fx: 'survival', name: 'Scorpid Sting',      by: 'Hunter', icon: 'ability_hunter_criticalshot', q: 'Scorpid Sting' },
-  { key: 'judge',   scope: 'debuff', fx: 'mana', name: 'Judgement',          by: 'Wisdom or Light (Paladin)', icon: 'spell_holy_righteousnessaura', q: 'Judgement of Wisdom' },
+  { key: 'armor',   scope: 'debuff', cat: 'Armor', stat: 'Armor', name: 'Armor reduction',    by: 'Sunder Armor (Warrior), Expose Armor (Rogue)', icon: 'ability_warrior_sunder', id: 7386, spells: [['Sunder Armor', 7386, 'ability_warrior_sunder', 'warrior'], ['Expose Armor', 8647, 'ability_warrior_riposte', 'rogue']], q: 'Sunder Armor' },
+  { key: 'ff',      scope: 'debuff', cat: 'Armor', stat: 'Armor', name: 'Faerie Fire',        by: 'Druid', icon: 'spell_nature_faeriefire', id: 770, q: 'Faerie Fire' },
+  { key: 'elements', ex: 'curse', scope: 'debuff', cat: 'Magic', stat: 'Elements', name: 'Curse of the Elements', by: 'First Warlock', icon: 'spell_shadow_chilltouch', q: 'Curse of the Elements', nth: 1, cls: 'warlock' },
+  { key: 'reck',    ex: 'curse', scope: 'debuff', cat: 'Armor', stat: 'Armor', name: 'Curse of Recklessness', by: 'Second Warlock', icon: 'spell_shadow_unholystrength', id: 704, q: 'Curse of Recklessness', nth: 2, cls: 'warlock' },
+  { key: 'cos',     ex: 'curse', scope: 'debuff', cat: 'Magic', stat: 'Shadow', name: 'Curse of Shadow',    by: 'Third Warlock', icon: 'spell_shadow_curseofachimonde', q: 'Curse of Shadow', nth: 3, cls: 'warlock' },
+  { key: 'weaving', scope: 'debuff', cat: 'Magic', stat: 'Shadow', name: 'Shadow Weaving',     by: 'Shadow Priest', icon: 'spell_shadow_blackplague', id: 15257, q: 'Shadow Weaving' },
+  { key: 'scorch',  scope: 'debuff', cat: 'Magic', stat: 'Fire', name: 'Fire Vulnerability', by: 'Improved Scorch (Fire Mage)', icon: 'spell_fire_soulburn', id: 11095, q: 'Improved Scorch' },
+  { key: 'chill',   scope: 'debuff', cat: 'Magic', stat: 'Frost', name: "Winter's Chill",     by: 'Frost Mage', icon: 'spell_frost_chillingblast', id: 11180, q: "Winter's Chill" },
+  { key: 'demo',    scope: 'debuff', cat: 'Defense', stat: 'Melee', name: 'Attack Power reduction', by: 'Demoralizing Shout (Warrior), Demoralizing Roar (Bear)', icon: 'ability_warrior_warcry', id: 1160, spells: [['Demoralizing Shout', 1160, 'ability_warrior_warcry', 'warrior'], ['Demoralizing Roar', 99, 'ability_druid_demoralizingroar', 'dru-bear']], q: 'Demoralizing Shout' },
+  { key: 'tclap',   scope: 'debuff', cat: 'Defense', stat: 'Speed', name: 'Thunder Clap',       by: 'Warrior', icon: 'ability_warrior_punishingblow', id: 6343, q: 'Thunder Clap' },
+  { key: 'mark',    scope: 'debuff', cat: 'Melee', stat: 'Ranged', name: "Hunter's Mark",      by: 'Hunter', icon: 'ability_hunter_snipershot', id: 1130, q: "Hunter's Mark" },
+  { key: 'scorpid', scope: 'debuff', cat: 'Defense', stat: 'Hit', name: 'Scorpid Sting',      by: 'Hunter', icon: 'ability_hunter_criticalshot', id: 3043, q: 'Scorpid Sting' },
+  { key: 'judge',   scope: 'debuff', cat: 'Mana', stat: 'Mana', name: 'Judgement',          by: 'Judgement of Wisdom or Light (Paladin)', icon: 'spell_holy_righteousnessaura', id: 20186, spells: [['Judgement of Wisdom', 20186, 'spell_holy_righteousnessaura', 'paladin'], ['Judgement of Light', 20185, 'spell_holy_healingaura', 'paladin']], q: 'Judgement of Wisdom' },
 
-  { key: 'summon',  scope: 'utility', fx: 'utility', name: 'Summoning',         by: 'Ritual of Summoning (Warlock)', icon: 'spell_shadow_ritualofsacrifice', q: 'Ritual of Summoning' },
-  { key: 'stone',   scope: 'utility', fx: 'utility', name: 'Soulstone',         by: 'Warlock', icon: 'spell_shadow_soulgem', q: 'Soulstone' },
-  { key: 'bres',    scope: 'utility', fx: 'utility', name: 'Battle resurrection', by: 'Rebirth (Druid)', icon: 'spell_nature_reincarnation', q: 'Rebirth' },
-  { key: 'innervate', scope: 'utility', fx: 'mana', name: 'Innervate',       by: 'Druid', icon: 'spell_nature_lightning', q: 'Innervate' },
-  { key: 'decurse', scope: 'utility', fx: 'utility', name: 'Remove Curse',      by: 'Mage, Druid', icon: 'spell_nature_removecurse', q: 'Remove Curse' },
-  { key: 'dispel',  scope: 'utility', fx: 'utility', name: 'Dispel Magic',      by: 'Priest, Paladin', icon: 'spell_holy_dispelmagic', q: 'Dispel Magic' },
-  { key: 'poison',  scope: 'utility', fx: 'utility', name: 'Cure Poison',       by: 'Druid, Shaman, Paladin', icon: 'spell_nature_nullifypoison', q: 'Cure Poison' },
-  { key: 'disease', scope: 'utility', fx: 'utility', name: 'Cure Disease',      by: 'Priest, Shaman, Paladin', icon: 'spell_nature_nullifydisease', q: 'Cure Disease' },
-  { key: 'tranq',   scope: 'utility', fx: 'utility', name: 'Tranquilizing Shot', by: 'Hunter', icon: 'spell_nature_drowsy', q: 'Tranquilizing Shot' },
-  { key: 'cc',      scope: 'utility', fx: 'utility', name: 'Crowd control',     by: 'Polymorph, Banish, Sap, Freezing Trap', icon: 'spell_nature_polymorph', q: 'Polymorph' }
+  { key: 'summon',  scope: 'utility', cat: 'Travel', stat: 'Summon', name: 'Summoning',         by: 'Ritual of Summoning (Warlock)', icon: 'spell_shadow_ritualofsacrifice', id: 698, q: 'Ritual of Summoning' },
+  { key: 'stone',   scope: 'utility', cat: 'Revive', stat: 'Soulstone', name: 'Soulstone',         by: 'Warlock', icon: 'spell_shadow_soulgem', id: 693, q: 'Soulstone' },
+  { key: 'bres',    scope: 'utility', cat: 'Revive', stat: 'Rebirth', name: 'Battle resurrection', by: 'Rebirth (Druid)', icon: 'spell_nature_reincarnation', id: 20484, q: 'Rebirth' },
+  { key: 'innervate', scope: 'utility', cat: 'Mana', stat: 'Restore', name: 'Innervate',       by: 'Druid', icon: 'spell_nature_lightning', id: 29166, q: 'Innervate' },
+  { key: 'tranq',   scope: 'utility', cat: 'Dispel', stat: 'Enrage', name: 'Tranquilizing Shot', by: 'Hunter', icon: 'spell_nature_drowsy', id: 19801, q: 'Tranquilizing Shot' },
+  { key: 'disease', scope: 'utility', cat: 'Dispel', stat: 'Disease', name: 'Cure Disease',      by: 'Cure Disease (Priest), Cure Disease (Shaman), Cleanse (Paladin)', icon: 'spell_nature_nullifydisease', id: 528, spells: [['Cure Disease', 528, 'spell_holy_nullifydisease', 'priest'], ['Cure Disease', 2870, 'spell_nature_removedisease', 'shaman'], ['Cleanse', 4987, 'spell_holy_renew', 'paladin']], q: 'Cure Disease' },
+  { key: 'poison',  scope: 'utility', cat: 'Dispel', stat: 'Poison', name: 'Cure Poison',       by: 'Cure Poison (Druid), Cure Poison (Shaman), Cleanse (Paladin)', icon: 'spell_nature_nullifypoison', id: 526, spells: [['Cure Poison', 526, 'spell_nature_nullifypoison', 'shaman'], ['Cure Poison', 8946, 'spell_nature_nullifypoison', 'druid'], ['Cleanse', 4987, 'spell_holy_renew', 'paladin']], q: 'Cure Poison' },
+  { key: 'decurse', scope: 'utility', cat: 'Dispel', stat: 'Curse', name: 'Remove Curse',      by: 'Remove Lesser Curse (Mage), Remove Curse (Druid)', icon: 'spell_nature_removecurse', id: 2782, spells: [['Remove Lesser Curse', 475, 'spell_nature_removecurse', 'mage'], ['Remove Curse', 2782, 'spell_holy_removecurse', 'druid']], q: 'Remove Curse' },
+  { key: 'dispel',  scope: 'utility', cat: 'Dispel', stat: 'Magic', name: 'Dispel Magic',      by: 'Dispel Magic (Priest), Cleanse (Paladin)', icon: 'spell_holy_dispelmagic', id: 527, spells: [['Dispel Magic', 527, 'spell_holy_dispelmagic', 'priest'], ['Cleanse', 4987, 'spell_holy_renew', 'paladin']], q: 'Dispel Magic' },
+  { key: 'cc',      scope: 'utility', cat: 'Control', stat: 'Control', name: 'Crowd control',     by: 'Polymorph (Mage), Banish (Warlock), Sap (Rogue), Freezing Trap (Hunter)', icon: 'spell_nature_polymorph', id: 118, spells: [['Polymorph', 118, 'spell_nature_polymorph', 'mage'], ['Banish', 710, 'spell_shadow_cripple', 'warlock'], ['Sap', 6770, 'ability_sap', 'rogue'], ['Freezing Trap', 1499, 'spell_frost_chainsofice', 'hunter']], q: 'Polymorph' }
 ];
 
-/* Effects (5 Dec 2026, at the user's word: "if two buffs do the same thing,
-   they should share a color"). Each buff's fx is one of these; a missing
-   buff's dot, on the spec strip and in the coverage list, takes its colour. */
-ROST.EFFECTS = [
-  { key: 'stats',    name: 'Stats',         color: '#e0c068' },
-  { key: 'attack',   name: 'Attack',        color: '#e0855f' },
-  { key: 'spell',    name: 'Spell',         color: '#b58be0' },
-  { key: 'mana',     name: 'Mana',          color: '#5fa8e0' },
-  { key: 'survival', name: 'Survival',      color: '#6fc8bc' },
-  { key: 'vuln',     name: 'Vulnerability', color: '#e0668f' },
-  { key: 'utility',  name: 'Utility',       color: '#a8a8b4' }
+/* Categories (5 Dec 2026, at the user's word). Each buff has a cat (the
+   heading it sits under in Coverage) and a stat (what it raises, shown as
+   its label, e.g. "Stamina"). Party is the user's own list; the other
+   sections follow it. The headings are not shown (5 Dec 2026, at the
+   user's word), but cat still groups and orders the rows. Buffs with the same cat and stat do the same thing:
+   the Covered view hides the missing ones when one is up. Order per section: */
+ROST.CATS = {
+  party:   ['Mana', 'Melee', 'Magic', 'Resistance', 'General'],
+  combat:  ['Mana', 'Melee', 'Magic', 'Resistance', 'General'],
+  debuff:  ['Armor', 'Magic', 'Melee', 'Defense', 'Mana'],
+  utility: ['Threat', 'Revive', 'Mana', 'Dispel', 'Control', 'Travel'] // removals physical to magical: Enrage, Disease, Poison, Curse, Magic
+};
+/* Override groups (5 Dec 2026, at the user's word: "eclipsing buffs should
+   share a line"). Buffs in one group eclipse each other: one caster gives
+   only one of them, so each needs its own caster. Coverage shows each group
+   on its own line. */
+ROST.EXCLUSIVE = [
+  { key: 'blessing', name: 'Blessings', note: 'One Blessing per Paladin' },
+  { key: 'curse',    name: 'Curses',    note: 'One curse per Warlock' },
+  { key: 'totem',    name: 'Totems',    note: 'One totem of each element per Shaman' }
 ];
-
 ROST.SCOPES = [
-  { key: 'party',   name: 'Buffs (Party)' },
-  { key: 'combat',  name: 'Buffs (Combat)' },
+  { key: 'party',   name: 'Buffs (Pre)' },
+  { key: 'combat',  name: 'Buffs (Per)' },
   { key: 'debuff',  name: 'Debuffs' },
   { key: 'utility', name: 'Utility' }
 ];
@@ -168,82 +188,3 @@ ROST.SCOPES = [
 /* Suggested role spread, 10-player only (Blizzard: two tanks, two or three
    healers, five or six damage). */
 ROST.SUGGEST = { 10: { tank: '2', heal: '2-3', dps: '5-6' } };
-
-/* Templates: groups of five, spec keys, '' for an empty slot. Each is one
-   variation: a tank pair and a healer mix (named for them), exactly two
-   tanks and one healer per five players, the damage half melee and half
-   ranged, chosen for the most buffs covered with the least overlap (two
-   players giving the same buff). The top four per raid size, best first;
-   searched estimates, not every combination. (5 Dec 2026.)
-   10-player groups are laid out tank, melee, damage, damage, healer.
-   */
-ROST.TEMPLATES = [
-  { size: 10, name: 'Warrior/Paladin \u00b7 Paladin/Shaman', groups: [
-    ['war-prot', 'hun-surv', 'mag-frost', 'pri-shadow', 'pal-holy'],
-    ['pal-prot', 'dru-cat', 'lock-demo', 'lock-destro', 'sha-resto'] ] },
-  { size: 10, name: 'Paladin/Druid \u00b7 Paladin/Shaman', groups: [
-    ['pal-prot', 'war-fury', 'lock-destro', 'pri-shadow', 'sha-resto'],
-    ['dru-bear', 'hun-surv', 'lock-aff', 'mag-fire', 'pal-holy'] ] },
-  { size: 10, name: 'Warrior/Druid \u00b7 Paladin/Shaman', groups: [
-    ['war-prot', 'hun-surv', 'lock-destro', 'lock-aff', 'pal-holy'],
-    ['dru-bear', 'pal-ret', 'mag-fire', 'pri-shadow', 'sha-resto'] ] },
-  { size: 10, name: 'Warrior/Paladin \u00b7 Priest/Shaman', groups: [
-    ['war-prot', 'pal-ret', 'mag-frost', 'pri-shadow', 'pri-holy'],
-    ['pal-prot', 'dru-cat', 'lock-demo', 'hun-bm', 'sha-resto'] ] },
-  { size: 20, name: 'Warrior/Paladin \u00b7 Paladin \u00d72/Shaman \u00d72', groups: [
-    ['war-prot', 'sha-resto', 'dru-cat', 'pal-ret', 'dru-bal'],
-    ['pal-prot', 'lock-demo', 'mag-fire', 'mag-frost', 'pri-shadow'],
-    ['pal-holy', 'sha-resto', 'rog-assn', 'rog-combat', 'lock-destro'],
-    ['pal-holy', 'hun-surv', 'rog-sub', 'sha-enh', 'lock-aff'] ] },
-  { size: 20, name: 'Paladin/Druid \u00b7 Paladin \u00d72/Shaman \u00d72', groups: [
-    ['dru-bear', 'pal-prot', 'sha-resto', 'war-fury', 'dru-bal'],
-    ['pal-holy', 'sha-resto', 'rog-sub', 'lock-demo', 'lock-destro'],
-    ['pal-holy', 'hun-surv', 'rog-assn', 'rog-combat', 'sha-enh'],
-    ['pal-ret', 'lock-aff', 'mag-fire', 'mag-frost', 'pri-shadow'] ] },
-  { size: 20, name: 'Warrior/Druid \u00b7 Paladin \u00d72/Shaman \u00d72', groups: [
-    ['dru-bear', 'pal-holy', 'hun-surv', 'rog-sub', 'sha-enh'],
-    ['war-prot', 'rog-combat', 'lock-destro', 'mag-fire', 'pri-shadow'],
-    ['pal-holy', 'sha-resto', 'rog-assn', 'dru-bal', 'lock-demo'],
-    ['sha-resto', 'hun-surv', 'pal-ret', 'lock-aff', 'mag-frost'] ] },
-  { size: 20, name: 'Warrior/Paladin \u00b7 Paladin/Priest/Shaman \u00d72', groups: [
-    ['war-prot', 'pri-holy', 'pal-ret', 'rog-combat', 'sha-enh'],
-    ['pal-prot', 'dru-cat', 'rog-assn', 'lock-aff', 'mag-frost'],
-    ['pal-holy', 'sha-resto', 'hun-surv', 'rog-sub', 'mag-fire'],
-    ['sha-resto', 'dru-bal', 'lock-demo', 'lock-destro', 'pri-shadow'] ] },
-  { size: 40, name: 'Warrior/Paladin \u00b7 Paladin \u00d73/Priest/Shaman \u00d73/Druid', groups: [
-    ['pal-prot', 'sha-resto', 'hun-surv', 'war-arms', 'lock-destro'],
-    ['war-prot', 'dru-cat', 'hun-surv', 'rog-sub', 'lock-demo'],
-    ['dru-resto', 'sha-resto', 'rog-combat', 'hun-bm', 'mag-frost'],
-    ['pri-holy', 'sha-resto', 'hun-surv', 'mag-arcane', 'mag-fire'],
-    ['pal-holy', 'rog-combat', 'rog-sub', 'hun-mm', 'pri-shadow'],
-    ['pal-holy', 'rog-combat', 'hun-bm', 'lock-aff', 'sha-ele'],
-    ['pal-holy', 'rog-assn', 'rog-sub', 'hun-bm', 'sha-ele'],
-    ['pal-ret', 'sha-enh', 'war-fury', 'dru-bal', 'hun-bm'] ] },
-  { size: 40, name: 'Paladin/Druid \u00b7 Paladin \u00d73/Priest/Shaman \u00d73/Druid', groups: [
-    ['dru-bear', 'pal-prot', 'sha-resto', 'rog-sub', 'hun-bm'],
-    ['dru-resto', 'pal-holy', 'hun-bm', 'lock-destro', 'pri-shadow'],
-    ['pri-holy', 'sha-resto', 'hun-surv', 'rog-combat', 'lock-demo'],
-    ['sha-resto', 'pal-ret', 'war-arms', 'hun-bm', 'mag-fire'],
-    ['pal-holy', 'hun-surv', 'rog-sub', 'war-fury', 'lock-aff'],
-    ['pal-holy', 'hun-surv', 'rog-assn', 'rog-sub', 'sha-ele'],
-    ['rog-combat', 'dru-bal', 'hun-bm', 'mag-frost', 'sha-ele'],
-    ['rog-assn', 'rog-combat', 'sha-enh', 'hun-mm', 'mag-arcane'] ] },
-  { size: 40, name: 'Warrior/Paladin \u00b7 Paladin \u00d72/Priest \u00d72/Shaman \u00d73/Druid', groups: [
-    ['pal-prot', 'war-prot', 'hun-mm', 'lock-aff', 'sha-ele'],
-    ['dru-resto', 'pri-holy', 'hun-surv', 'pri-shadow', 'sha-ele'],
-    ['pal-holy', 'hun-surv', 'rog-sub', 'sha-enh', 'mag-fire'],
-    ['pal-holy', 'dru-cat', 'hun-surv', 'war-fury', 'dru-bal'],
-    ['pri-holy', 'rog-combat', 'hun-bm', 'lock-destro', 'sha-ele'],
-    ['sha-resto', 'rog-assn', 'rog-sub', 'war-arms', 'hun-bm'],
-    ['sha-resto', 'rog-sub', 'hun-bm', 'mag-arcane', 'mag-frost'],
-    ['sha-resto', 'hun-surv', 'pal-ret', 'rog-assn', 'lock-demo'] ] },
-  { size: 40, name: 'Warrior/Druid \u00b7 Paladin \u00d73/Priest/Shaman \u00d73/Druid', groups: [
-    ['war-prot', 'sha-resto', 'hun-surv', 'lock-demo', 'pri-shadow'],
-    ['dru-bear', 'pal-holy', 'rog-assn', 'hun-bm', 'sha-ele'],
-    ['dru-resto', 'pal-holy', 'rog-sub', 'sha-enh', 'hun-bm'],
-    ['pal-holy', 'sha-resto', 'hun-bm', 'mag-fire', 'mag-frost'],
-    ['pri-holy', 'hun-surv', 'war-arms', 'war-fury', 'lock-aff'],
-    ['sha-resto', 'hun-surv', 'pal-ret', 'rog-combat', 'rog-combat'],
-    ['hun-surv', 'rog-assn', 'rog-combat', 'dru-bal', 'sha-ele'],
-    ['rog-assn', 'hun-mm', 'lock-destro', 'mag-arcane', 'sha-ele'] ] }
-];
